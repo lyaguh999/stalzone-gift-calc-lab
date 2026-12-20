@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from analyzer import GiftScreenshotAnalyzer, WEIGHT_PER_GIFT_GRAMS
+from auction import gift_prices
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 ASSETS_DIR = Path(os.environ.get("GIFTS_ASSETS_DIR", str(BASE_DIR / "assets" / "gifts")))
@@ -75,6 +76,12 @@ async def analyze_screenshot(file: UploadFile = File(...)) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Ошибка анализа изображения: {exc}") from exc
+
+
+@app.get("/api/auction/gifts")
+def auction_gifts(region: str = "ru") -> dict:
+    """Актуальные цены подарков с аукциона lunar-zone.ru (дешёвый вариант на 1 шт.)."""
+    return gift_prices(region=region)
 
 
 if FRONTEND_DIR.exists():

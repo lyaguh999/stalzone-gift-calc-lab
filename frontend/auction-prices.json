@@ -1,0 +1,45 @@
+{
+  "source": "lunar-zone.ru",
+  "region": "ru",
+  "history_days": 7,
+  "fetched_at": 1797806337,
+  "cache_ttl": 120,
+  "gifts": [
+    {
+      "category": "huge",
+      "name": "Огромный подарок",
+      "item_id": null,
+      "price": null,
+      "lot_size": null,
+      "lots": 0,
+      "end_time": null,
+      "history_avg": null,
+      "history_min": null,
+      "status": "no_id"
+    },
+    {
+      "category": "large",
+      "name": "Большой подарок",
+      "item_id": null,
+      "price": null,
+      "lot_size": null,
+      "lots": 0,
+      "end_time": null,
+      "history_avg": null,
+      "history_min": null,
+      "status": "no_id"
+    },
+    {
+      "category": "other",
+      "name": "Остальные подарки",
+      "item_id": null,
+      "price": null,
+      "lot_size": null,
+      "lots": 0,
+      "end_time": null,
+      "history_avg": null,
+      "history_min": null,
+      "status": "no_id"
+    }
+  ]
+}

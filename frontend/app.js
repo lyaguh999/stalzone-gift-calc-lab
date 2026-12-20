@@ -42,12 +42,17 @@
       large: document.getElementById("sub-large"),
       other: document.getElementById("sub-other"),
     },
+    marketStatus: document.getElementById("market-status"),
+    marketList: document.getElementById("market-list"),
+    marketRefreshBtn: document.getElementById("market-refresh-btn"),
+    marketApplyBtn: document.getElementById("market-apply-btn"),
   };
 
   let currentPreviewUrl = null;
   let detectedSlots = [];
   let backendOnline = false;
   let audioCtx = null;
+  let marketPrices = null;
 
   function getAudioCtx() {
     if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
@@ -568,10 +573,142 @@
     requestAnimationFrame(tick);
   }
 
+  // --- Auction market prices (lunar-zone.ru) ---
+
+  function setMarketStatus(text, kind = "loading") {
+    els.marketStatus.textContent = text;
+    els.marketStatus.className = `market-status market-status-${kind}`;
+  }
+
+  function formatPrice(value) {
+    if (!Number.isFinite(value)) return "—";
+    return `${formatNumber(value)} ₽`;
+  }
+
+  function renderMarket(data) {
+    els.marketList.innerHTML = "";
+    const gifts = Array.isArray(data?.gifts) ? data.gifts : [];
+    if (!gifts.length) {
+      setMarketStatus("Нет данных о ценах.", "error");
+      return;
+    }
+
+    let pricedCount = 0;
+
+    gifts.forEach((gift) => {
+      const row = document.createElement("div");
+      row.className = "market-row";
+
+      const info = document.createElement("div");
+      const name = document.createElement("span");
+      name.className = "market-row-name";
+      name.textContent = gift.name || gift.category;
+
+      const meta = document.createElement("span");
+      meta.className = "market-row-meta";
+      if (gift.status === "no_id") {
+        meta.textContent = "id предмета не задан в auction-config.json";
+      } else if (gift.status === "no_data") {
+        meta.textContent = "нет активных лотов";
+      } else {
+        const parts = [];
+        if (gift.lot_size > 1) parts.push(`в лоте ${gift.lot_size} шт.`);
+        if (gift.lots) parts.push(`лотов: ${gift.lots}`);
+        if (gift.history_min != null) parts.push(`мин. за 7 дн.: ${formatNumber(gift.history_min)}`);
+        meta.textContent = parts.length ? parts.join(" • ") : "цена за 1 шт.";
+      }
+
+      info.appendChild(name);
+      info.appendChild(meta);
+
+      const price = document.createElement("div");
+      const hasPrice = Number.isFinite(gift.price);
+      price.className = `market-row-price${hasPrice ? "" : " is-empty"}`;
+      price.textContent = hasPrice ? formatPrice(gift.price) : "нет данных";
+      if (hasPrice) pricedCount += 1;
+
+      row.appendChild(info);
+      row.appendChild(price);
+      els.marketList.appendChild(row);
+    });
+
+    const fetchedAt = data.fetched_at ? new Date(data.fetched_at * 1000) : null;
+    const timeNote = fetchedAt
+      ? `Обновлено ${fetchedAt.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}`
+      : "";
+
+    if (pricedCount === 0) {
+      setMarketStatus(
+        "Цены недоступны: укажите игровые id подарков в auction-config.json (см. README).",
+        "warn"
+      );
+      els.marketApplyBtn.disabled = true;
+    } else {
+      setMarketStatus(
+        `Цен с аукциона: ${pricedCount} из ${gifts.length}${timeNote ? ` • ${timeNote}` : ""}`,
+        "ok"
+      );
+      els.marketApplyBtn.disabled = false;
+    }
+  }
+
+  async function loadMarketPrices(force = false) {
+    setMarketStatus("Загрузка цен…", "loading");
+    els.marketList.innerHTML = "";
+
+    // 1) Static snapshot generated at build time (works on GitHub Pages without a backend).
+    try {
+      const url = force
+        ? `auction-prices.json?t=${Date.now()}`
+        : "auction-prices.json";
+      const res = await fetch(url, { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        marketPrices = data;
+        renderMarket(data);
+        return;
+      }
+    } catch {
+      // fall through to the live backend below
+    }
+
+    // 2) Live backend endpoint (local start.bat or a deployed API).
+    try {
+      const res = await fetch(`${getApiBase()}/api/auction/gifts`, { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        marketPrices = data;
+        renderMarket(data);
+        return;
+      }
+      throw new Error(`HTTP ${res.status}`);
+    } catch {
+      setMarketStatus("Не удалось загрузить цены аукциона.", "error");
+      els.marketApplyBtn.disabled = true;
+    }
+  }
+
+  function applyMarketPrices() {
+    if (!marketPrices || !Array.isArray(marketPrices.gifts)) return;
+    for (const gift of marketPrices.gifts) {
+      const cat = gift.category;
+      if (!CATEGORIES.includes(cat)) continue;
+      if (!Number.isFinite(gift.price)) continue;
+      els.prices[cat].value = String(gift.price);
+    }
+    savePrices();
+    recalculateTotals();
+    playDoneSound();
+  }
+
+  els.marketRefreshBtn.addEventListener("click", () => loadMarketPrices(true));
+  els.marketApplyBtn.addEventListener("click", applyMarketPrices);
+
   // Init
   els.apiBaseInput.value = getDefaultApiBase();
   loadPrices();
   recalculateTotals();
   checkBackendHealth();
+  loadMarketPrices();
   initSnowfall();
 })();

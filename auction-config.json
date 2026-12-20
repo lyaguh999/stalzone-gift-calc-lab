@@ -1,0 +1,11 @@
+{
+  "_comment": "Игровые id предметов STALZONE для блока цен аукциона. Формат id — короткий код из игры (например '401j'), НЕ 12-символьный id lunar-zone.",
+  "_howto": "id можно узнать в браузере: открыть lunar-zone.ru/auction, нажать F12 -> Network, найти запрос live/lots?item=XXXX и скопировать XXXX. Пустой item_id = категория показывается без цены.",
+  "region": "ru",
+  "history_days": 7,
+  "gifts": [
+    { "category": "huge", "name": "Огромный подарок", "item_id": "" },
+    { "category": "large", "name": "Большой подарок", "item_id": "" },
+    { "category": "other", "name": "Остальные подарки", "item_id": "" }
+  ]
+}

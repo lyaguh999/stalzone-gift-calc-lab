@@ -138,6 +138,28 @@
           </button>
         </div>
 
+        <!-- Актуальные цены с аукциона lunar-zone.ru -->
+        <div class="market-block">
+          <div class="market-head">
+            <div>
+              <strong>Актуальные цены аукциона</strong>
+              <small class="section-sub">
+                Самый дешёвый лот на 1 шт. Источник: lunar-zone.ru
+              </small>
+            </div>
+            <button id="market-refresh-btn" type="button" class="btn btn-ghost btn-sm" title="Обновить цены">
+              ↻
+            </button>
+          </div>
+          <div id="market-status" class="market-status market-status-loading">Загрузка цен…</div>
+          <div id="market-list" class="market-list"></div>
+          <div class="market-actions">
+            <button id="market-apply-btn" type="button" class="btn btn-secondary btn-sm" disabled>
+              Подставить цены в калькулятор
+            </button>
+          </div>
+        </div>
+
         <div class="calc-table">
           <div class="calc-head">
             <span>Категория</span>
@@ -218,6 +240,41 @@
             </div>
           </div>
         </div>
+      </section>
+
+      <!-- Актуальные цены с аукциона -->
+      <section class="card snow-capped auction-card">
+        <div class="snow-cap" aria-hidden="true"></div>
+        <div class="card-header">
+          <div>
+            <h2>Актуальные цены аукциона</h2>
+            <p class="section-sub">
+              Дешёвый вариант на 1 шт. по данным <a href="https://lunar-zone.ru/auction" target="_blank" rel="noopener noreferrer">lunar-zone.ru</a>.
+              Нажмите «Подставить», чтобы подставить цены в калькулятор.
+            </p>
+          </div>
+          <div class="auction-actions">
+            <button id="auction-apply-btn" type="button" class="btn btn-secondary btn-sm">Подставить</button>
+            <button id="auction-refresh-btn" type="button" class="btn btn-ghost btn-sm" title="Обновить цены">↻</button>
+          </div>
+        </div>
+
+        <div id="auction-status" class="auction-status" role="status"></div>
+
+        <div class="auction-table">
+          <div class="auction-head">
+            <span>Подарок</span>
+            <span>Цена за 1 шт.</span>
+            <span>Средняя / минимум</span>
+            <span>ID предмета</span>
+          </div>
+          <div id="auction-rows"></div>
+        </div>
+
+        <p class="auction-hint">
+          ID предмета — игровой код (например <code>401j</code>), который видит аукцион.
+          Он сохраняется в браузере и подставляется в расчёт автоматически.
+        </p>
       </section>
     </main>
 
