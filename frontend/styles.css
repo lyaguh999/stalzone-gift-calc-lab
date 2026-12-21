@@ -150,7 +150,7 @@ body {
   pointer-events: none;
 }
 
-/* Верхний ряд: баннер и заголовок в одну линию, пополам */
+/* Верхний ряд: заголовок и баннер в одну линию, пополам */
 .top-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -160,7 +160,6 @@ body {
 
 .top-row > * {
   min-width: 0;
-  height: 100%;
 }
 
 /* Верхний баннер в стиле YouTube */
@@ -396,10 +395,11 @@ kbd {
   color: var(--text-muted);
 }
 
-/* Main grid: Left = Screenshot + Slots, Right = Calculator */
+/* Main grid: Left = Screenshot + Slots, Right = Calculator.
+   Same 50/50 columns as .top-row so the vertical seam lines up. */
 .main-grid {
   display: grid;
-  grid-template-columns: 1.05fr 1.1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 22px;
   align-items: start;
 }
