@@ -573,12 +573,7 @@
     requestAnimationFrame(tick);
   }
 
-  // --- Auction market prices (waypointlab.ru / lunar-zone.ru) ---
-
-  const SOURCE_LABELS = {
-    waypointlab: "waypointlab.ru",
-    "lunar-zone": "lunar-zone.ru",
-  };
+  // --- Auction market prices ---
 
   function setMarketStatus(text, kind = "loading") {
     els.marketStatus.textContent = text;
@@ -617,15 +612,12 @@
         meta.textContent = gift.note || "нет активных лотов";
       } else {
         const parts = [];
-        if (gift.lot_size > 1 && Number.isFinite(gift.lot_total)) {
-          parts.push(`лот ${gift.lot_size} шт. за ${formatPrice(gift.lot_total)}`);
-        }
         if (gift.lots) {
           parts.push(`лотов: ${formatNumber(gift.lots)}${gift.lots_capped ? "+" : ""}`);
         }
-        const median = gift.week_median ?? gift.history_avg;
-        if (median != null) parts.push(`медиана за 7 дн.: ${formatPrice(median)}`);
-        if (SOURCE_LABELS[gift.price_source]) parts.push(SOURCE_LABELS[gift.price_source]);
+        if (gift.week_sales) {
+          parts.push(`сделок за 7 дн.: ${formatNumber(gift.week_sales)}`);
+        }
         if (gift.note) parts.push(gift.note);
         meta.textContent = parts.length ? parts.join(" • ") : "цена за 1 шт.";
       }
@@ -644,14 +636,23 @@
         info.appendChild(breakdown);
       }
 
+      const priceWrap = document.createElement("div");
+      priceWrap.className = "market-row-price-wrap";
       const price = document.createElement("div");
       const hasPrice = Number.isFinite(gift.price);
       price.className = `market-row-price${hasPrice ? "" : " is-empty"}`;
       price.textContent = hasPrice ? formatPrice(gift.price) : "нет данных";
-      if (hasPrice) pricedCount += 1;
+      priceWrap.appendChild(price);
+      if (hasPrice) {
+        const priceNote = document.createElement("span");
+        priceNote.className = "market-row-price-note";
+        priceNote.textContent = gift.price_kind === "min" ? "мин. цена" : "средняя за 7 дн.";
+        priceWrap.appendChild(priceNote);
+        pricedCount += 1;
+      }
 
       row.appendChild(info);
-      row.appendChild(price);
+      row.appendChild(priceWrap);
       els.marketList.appendChild(row);
     });
 
@@ -668,7 +669,6 @@
       els.marketApplyBtn.disabled = true;
     } else {
       const parts = [`Цен с аукциона: ${pricedCount} из ${gifts.length}`];
-      if (data.source) parts.push(`источник: ${data.source}`);
       if (timeNote) parts.push(timeNote);
       setMarketStatus(parts.join(" • "), "ok");
       els.marketApplyBtn.disabled = false;

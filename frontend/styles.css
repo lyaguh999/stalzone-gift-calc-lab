@@ -859,6 +859,15 @@ select:focus {
   margin-top: 6px;
 }
 
+.footer-sources a {
+  color: var(--accent-silver);
+  text-decoration: none;
+}
+
+.footer-sources a:hover {
+  text-decoration: underline;
+}
+
 .hidden {
   display: none !important;
 }
@@ -971,8 +980,17 @@ select:focus {
   border-top: 1px dashed rgba(255, 255, 255, 0.1);
 }
 
-.market-head .section-sub a {
-  color: var(--accent-silver);
+.market-row-price-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.market-row-price-note {
+  font-size: 0.68rem;
+  color: var(--text-muted);
 }
 
 .market-row-price {

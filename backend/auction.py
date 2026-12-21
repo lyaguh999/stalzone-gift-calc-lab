@@ -15,10 +15,12 @@ lunar-zone's public catalog only knows the "huge" gift (j0gv7); the other gifts
 are in its login-only "Только у нас" (premium) section and are not returned by
 the public endpoints. WaypointLab exposes the same auction for all gifts.
 
-For every category only the cheapest single-item lot is reported
-("цена за 1 шт."). A category may contain several gifts (config "items"):
-the cheapest priced variant becomes the category price and all variants are
-returned so the UI can show the breakdown.
+For every category the average per-unit price is reported ("средняя цена
+за 1 шт."): the 7-day sales median from WaypointLab (or the recent-sales
+median from lunar-zone). The cheapest active lot is kept in "min_price" for
+reference. A category may contain several gifts (config "items"): the
+variant with the lowest average price becomes the category price and all
+variants are returned so the UI can show the breakdown.
 """
 
 import json
@@ -185,7 +187,12 @@ def _waypoint_lot_unit(lot: dict) -> tuple[float, int, int, bool] | None:
 
 
 def fetch_waypoint_quote(item_id: str) -> dict | None:
-    """Cheapest single-item quote from WaypointLab, or None when the item is unknown."""
+    """Average-price quote from WaypointLab, or None when the item is unknown.
+
+    "price" is the average per-unit sale price: the 7-day median (falls back to
+    the 1-day median, then to the cheapest active lot if there were no sales).
+    "min_price" keeps the cheapest active buyout for reference.
+    """
     summary = _waypoint_json(item_id, "summary")
     if not isinstance(summary, dict):
         return None
@@ -197,7 +204,7 @@ def fetch_waypoint_quote(item_id: str) -> dict | None:
     week = summary.get("week") if isinstance(summary.get("week"), dict) else {}
     day = summary.get("day") if isinstance(summary.get("day"), dict) else {}
 
-    price: int | None = min_buyout if min_buyout > 0 else None
+    min_price: int | None = min_buyout if min_buyout > 0 else None
 
     best: dict | None = None
     lots = _waypoint_json(item_id, "lots")
@@ -225,16 +232,24 @@ def fetch_waypoint_quote(item_id: str) -> dict | None:
                 # A 1-rouble starting bid is not a real price.
                 other_best = candidate
         best = buyout_best or other_best
-        if price is None and best is not None:
-            price = best["price"]
+        if min_price is None and best is not None:
+            min_price = best["price"]
 
     week_median = _to_int(week.get("median")) or None
     day_median = _to_int(day.get("median")) or None
+    week_sales = _to_int(week.get("sales")) or None
     trend_pct = summary.get("trend_pct") if isinstance(summary.get("trend_pct"), (int, float)) else None
 
+    # Average price = 7-day sales median; day median / cheapest lot only as fallback.
+    avg_price = week_median or day_median or min_price
+    if avg_price is not None:
+        avg_price = round(avg_price)
+
     quote: dict = {
-        "price": price,
-        "price_source": "waypointlab" if price is not None else None,
+        "price": avg_price,
+        "min_price": min_price,
+        "price_kind": "avg" if avg_price is not None else None,
+        "price_source": "waypointlab" if avg_price is not None else None,
         "lots": active_lots,
         "lots_capped": active_lots >= WAYPOINT_LOTS_CAP,
         "lot_size": best["amount"] if best else None,
@@ -242,10 +257,11 @@ def fetch_waypoint_quote(item_id: str) -> dict | None:
         "end_time": best["end_time"] if best else None,
         "week_median": week_median,
         "day_median": day_median,
+        "week_sales": week_sales,
         "trend_pct": trend_pct,
         "history_avg": week_median,
         "history_min": None,
-        "status": "ok" if price is not None else "no_data",
+        "status": "ok" if avg_price is not None else "no_data",
     }
     return quote
 
@@ -373,8 +389,12 @@ def fetch_quote(item_id: str, region: str = DEFAULT_REGION, days: int = 7) -> di
     lot = fetch_cheapest_lot(item_id, region)
     if lot is not None:
         stats = fetch_history_stats(item_id, region, days)
+        # Average price = median of recent sales; cheapest lot only as fallback.
+        avg_price = stats["median"] if stats else lot["price"]
         return {
-            "price": lot["price"],
+            "price": avg_price,
+            "min_price": lot["price"],
+            "price_kind": "avg" if stats else "min",
             "price_source": "lunar-zone",
             "lots": lot["total_lots"],
             "lots_capped": False,
@@ -383,6 +403,7 @@ def fetch_quote(item_id: str, region: str = DEFAULT_REGION, days: int = 7) -> di
             "end_time": lot["end_time"],
             "week_median": stats["median"] if stats else None,
             "day_median": None,
+            "week_sales": None,
             "trend_pct": None,
             "history_avg": stats["avg"] if stats else None,
             "history_min": stats["min"] if stats else None,
@@ -395,10 +416,10 @@ def gift_prices(region: str | None = None) -> dict:
     """
     Build the price block for the UI.
 
-    Only the cheapest single-item variant is reported for each gift category
-    ("по 1 шт, дешёвый вариант"). For a category with several gifts (e.g.
-    "other": Обычный / Маленький / Скромный) the cheapest priced gift wins,
-    and every variant is included in the "variants" list.
+    For each gift the average per-unit price is reported (7-day sales median).
+    For a category with several gifts (e.g. "other": Обычный / Маленький /
+    Скромный) the variant with the lowest average price wins, and every
+    variant is included in the "variants" list with its own average price.
     """
     config = load_config()
     region = region or config["region"]
@@ -419,6 +440,8 @@ def gift_prices(region: str | None = None) -> dict:
                     "name": item["name"],
                     "item_id": item_id,
                     "price": None,
+                    "min_price": None,
+                    "price_kind": None,
                     "price_source": None,
                     "lots": 0,
                     "lots_capped": False,
@@ -427,6 +450,7 @@ def gift_prices(region: str | None = None) -> dict:
                     "end_time": None,
                     "week_median": None,
                     "day_median": None,
+                    "week_sales": None,
                     "trend_pct": None,
                     "history_avg": None,
                     "history_min": None,
@@ -438,6 +462,8 @@ def gift_prices(region: str | None = None) -> dict:
                 "name": item["name"],
                 "item_id": item_id,
                 "price": quote.get("price"),
+                "min_price": quote.get("min_price"),
+                "price_kind": quote.get("price_kind"),
                 "price_source": quote.get("price_source"),
                 "lots": quote.get("lots", 0),
                 "lots_capped": bool(quote.get("lots_capped")),
@@ -446,6 +472,7 @@ def gift_prices(region: str | None = None) -> dict:
                 "end_time": quote.get("end_time"),
                 "week_median": quote.get("week_median"),
                 "day_median": quote.get("day_median"),
+                "week_sales": quote.get("week_sales"),
                 "trend_pct": quote.get("trend_pct"),
                 "history_avg": quote.get("history_avg"),
                 "history_min": quote.get("history_min"),
@@ -460,6 +487,8 @@ def gift_prices(region: str | None = None) -> dict:
             "name": entry["name"],
             "item_id": best["item_id"] if best else (variants[0]["item_id"] if variants else None),
             "price": best["price"] if best else None,
+            "min_price": best["min_price"] if best else None,
+            "price_kind": best["price_kind"] if best else None,
             "price_source": best["price_source"] if best else None,
             "lot_size": best["lot_size"] if best else None,
             "lot_total": best["lot_total"] if best else None,
@@ -470,6 +499,7 @@ def gift_prices(region: str | None = None) -> dict:
             "history_min": best["history_min"] if best else None,
             "week_median": best["week_median"] if best else None,
             "day_median": best["day_median"] if best else None,
+            "week_sales": best["week_sales"] if best else None,
             "trend_pct": best["trend_pct"] if best else None,
             "note": note,
             "status": "ok" if best else ("no_data" if variants else "no_id"),
