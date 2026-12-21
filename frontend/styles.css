@@ -2204,7 +2204,7 @@ body.modal-open { overflow: hidden; }
 .artifact-row__meta-sep { color:#666; flex:0 0 auto; }
 .artifact-row__stats-inline { display:inline-flex; gap:8px; min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .artifact-row__stat { min-width:0; overflow:hidden; text-overflow:ellipsis; }
-.artifact-row__controls { display:flex; align-items:center; gap:12px; flex: 0 1 auto; margin-left:auto; min-width:0; flex-wrap:nowrap; justify-content:flex-end; }
+.artifact-row__controls { display:flex; align-items:center; gap:10px; flex: 0 1 auto; margin-left:auto; min-width:0; flex-wrap:wrap; justify-content:flex-end; }
 .artifact-rarity-select--row { width: 124px; min-width: 0; max-width: 124px; flex: 0 0 auto; }
 .artifact-row__remove {
   width: 28px; height: 28px; flex: 0 0 28px; border-radius: 8px;
@@ -2291,3 +2291,8 @@ body.modal-open { overflow: hidden; }
 .boost-cat-btn.is-active { border-color: rgba(255,255,255,0.42) !important; background: rgba(255,255,255,0.14) !important; }
 .artifact-row, .build-block, .summary-card, .build-hero, .boosts-panel { border-color: rgba(255,255,255,0.16) !important; }
 .picker-select-btn { min-width: 190px; font-weight: 700; }
+
+/* Artifact quick level buttons */
+.artifact-level-wrap { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+.artifact-quick-levels { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.sharpen-quick__btn--sm { min-width: 34px; height: 28px; padding: 0 8px; font-size: 0.72rem; border-radius: 8px; line-height: 1; }

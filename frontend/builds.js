@@ -485,10 +485,18 @@
           <select class="artifact-rarity-select artifact-rarity-select--row" data-action="art-rarity" data-index="${index}" style="border-color:${escapeHtml(artRarity.color)}88; color:${escapeHtml(artRarity.color)}" aria-label="Редкость">
             ${rarityOptions}
           </select>
-          <div class="sharpen-controls sharpen-controls--compact">
-            <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="-1" aria-label="Уменьшить заточку">−</button>
-            <span class="sharpen-level">+${level}</span>
-            <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="1" aria-label="Увеличить заточку">+</button>
+          <div class="artifact-level-wrap">
+            <div class="sharpen-controls sharpen-controls--compact">
+              <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="-1" aria-label="Уменьшить заточку">−</button>
+              <span class="sharpen-level">+${level}</span>
+              <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="1" aria-label="Увеличить заточку">+</button>
+            </div>
+            <div class="artifact-quick-levels">
+              <button type="button" class="sharpen-quick__btn sharpen-quick__btn--sm ${level===0?'is-active':''}" data-action="art-level-set" data-index="${index}" data-level="0">0</button>
+              <button type="button" class="sharpen-quick__btn sharpen-quick__btn--sm ${level===5?'is-active':''}" data-action="art-level-set" data-index="${index}" data-level="5">+5</button>
+              <button type="button" class="sharpen-quick__btn sharpen-quick__btn--sm ${level===10?'is-active':''}" data-action="art-level-set" data-index="${index}" data-level="10">+10</button>
+              <button type="button" class="sharpen-quick__btn sharpen-quick__btn--sm ${level===15?'is-active':''}" data-action="art-level-set" data-index="${index}" data-level="15">+15</button>
+            </div>
           </div>
           <button class="artifact-row__remove" type="button" data-action="remove-artifact" data-index="${index}" aria-label="Убрать артефакт">×</button>
         </div>
@@ -1056,6 +1064,15 @@
         const delta = Number(levelBtn.getAttribute('data-delta'));
         const slot = state.artifacts[idx];
         if (slot) applyArtifactLevel(idx, (Number(slot.level) || 0) + delta);
+        return;
+      }
+      const levelSetBtn = e.target.closest('[data-action="art-level-set"]');
+      if (levelSetBtn) {
+        const idx = Number(levelSetBtn.getAttribute('data-index'));
+        const lvl = Number(levelSetBtn.getAttribute('data-level'));
+        const slot = state.artifacts[idx];
+        if (slot) applyArtifactLevel(idx, lvl);
+        return;
       }
     });
 
