@@ -449,10 +449,10 @@
   function renderArtifactSlot(slot, index) {
     if (!slot || !slot.item) {
       return `
-        <div class="artifact-slot artifact-slot--empty" data-drop-slot="${index}">
-          <button class="artifact-slot__pick" type="button" data-action="pick-artifact" data-index="${index}">
-            <span class="artifact-slot__empty-icon">+</span>
-            <span class="artifact-slot__empty-text">Пустой слот</span>
+        <div class="artifact-row artifact-row--empty" data-drop-slot="${index}">
+          <button class="artifact-row__pick" type="button" data-action="pick-artifact" data-index="${index}">
+            <span class="artifact-row__plus">+</span>
+            <span class="artifact-row__pick-text">Добавить артефакт</span>
           </button>
         </div>`;
     }
@@ -465,42 +465,40 @@
     const rColor = rankColor(item.color);
     const detail = slot.variantDetail || slot.detail;
     const primary = detail ? extractArtifactPrimary(detail) : [];
-    const statsHtml = primary.slice(0, 3).map((st) => {
+    const statsHtml = primary.slice(0, 2).map((st) => {
       const v = artifactComputedValue(st, quality);
       const color = statColor(st.name, v == null ? 0 : v, st.color);
       const isPct = /%/.test(st.formatted || '') || isPercentName(st.name);
       const txt = v == null ? (st.formatted || '—') : formatSigned(v, isPct);
-      return `<div class="artifact-stat"><span class="artifact-stat__name">${escapeHtml(st.name)}</span><span class="artifact-stat__val" style="color:${escapeHtml(color)}">${escapeHtml(txt)}</span></div>`;
+      return `<span class="artifact-row__stat" style="color:${escapeHtml(color)}">${escapeHtml(txt)}</span>`;
     }).join('');
-    const more = primary.length > 3 ? `<div class="artifact-stat artifact-stat--more">+ ещё ${primary.length - 3}</div>` : '';
     const rarityOptions = ART_RARITIES.map((r) => `<option value="${r.key}" ${r.key === artRarity.key ? 'selected' : ''}>${escapeHtml(r.label)}</option>`).join('');
     return `
-      <div class="artifact-slot artifact-slot--filled" style="border-color:${escapeHtml(rColor)}55;" data-drop-slot="${index}" data-drag-slot="${index}" draggable="true">
-        <div class="artifact-slot__top">
-          <button class="artifact-slot__iconbtn" type="button" data-action="pick-artifact" data-index="${index}" aria-label="Выбрать артефакт" style="border-color:${escapeHtml(rColor)}; box-shadow:0 0 0 1px ${escapeHtml(rColor)}, 0 0 10px ${escapeHtml(rColor)}22;" title="Перетащите, чтобы скопировать">
-            <img src="${escapeHtml(icon)}" alt="${escapeHtml(name)}" class="artifact-slot__icon" loading="lazy" draggable="false" />
-          </button>
-          <div class="artifact-slot__meta">
-            <div class="artifact-slot__name" title="${escapeHtml(name)}" style="color:${escapeHtml(rColor)}">${escapeHtml(name)}</div>
-            <div class="artifact-slot__sub"><span style="color:${escapeHtml(artRarity.color)}">${escapeHtml(artRarity.label)}</span> · +${level}</div>
+      <div class="artifact-row artifact-row--filled" style="--art-rarity:${escapeHtml(rColor)}; border-color:${escapeHtml(rColor)}55;" data-drop-slot="${index}" data-drag-slot="${index}" draggable="true">
+        <button class="artifact-row__iconbtn" type="button" data-action="pick-artifact" data-index="${index}" aria-label="Выбрать артефакт" title="Перетащите, чтобы скопировать" style="border-color:${escapeHtml(rColor)}; box-shadow:0 0 0 1px ${escapeHtml(rColor)}55;">
+          <img src="${escapeHtml(icon)}" alt="${escapeHtml(name)}" class="artifact-row__icon" loading="lazy" draggable="false" />
+        </button>
+        <div class="artifact-row__main">
+          <div class="artifact-row__name" title="${escapeHtml(name)}" style="color:${escapeHtml(rColor)}">${escapeHtml(name)}</div>
+          <div class="artifact-row__meta">
+            <span class="artifact-row__rarity-dot" style="background:${escapeHtml(artRarity.color)}"></span>
+            <span class="artifact-row__meta-text" style="color:${escapeHtml(artRarity.color)}">${escapeHtml(artRarity.label)}</span>
+            <span class="artifact-row__meta-sep">·</span>
+            <span class="artifact-row__meta-text">+${level}</span>
+            ${statsHtml ? `<span class="artifact-row__meta-sep">·</span><span class="artifact-row__stats-inline">${statsHtml}</span>` : ''}
           </div>
-          <button class="artifact-slot__remove" type="button" data-action="remove-artifact" data-index="${index}" aria-label="Убрать артефакт">×</button>
         </div>
-        <div class="artifact-slot__stats">${statsHtml || '<div class="artifact-stat artifact-stat--more">Нет данных</div>'}${more}</div>
-        <div class="artifact-slot__controls">
-          <label class="artifact-mini-label">Редкость
-            <select class="artifact-rarity-select" data-action="art-rarity" data-index="${index}" style="border-color:${escapeHtml(artRarity.color)}88; color:${escapeHtml(artRarity.color)}">
-              ${rarityOptions}
-            </select>
-          </label>
-          <label class="artifact-mini-label">Заточка
-            <div class="sharpen-controls sharpen-controls--compact">
-              <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="-1" aria-label="Уменьшить заточку">−</button>
-              <input class="sharpen-input sharpen-input--compact" type="number" min="0" max="15" value="${level}" data-action="art-level-input" data-index="${index}" inputmode="numeric" />
-              <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="1" aria-label="Увеличить заточку">+</button>
-            </div>
-          </label>
+        <div class="artifact-row__controls">
+          <select class="artifact-rarity-select artifact-rarity-select--row" data-action="art-rarity" data-index="${index}" style="border-color:${escapeHtml(artRarity.color)}88; color:${escapeHtml(artRarity.color)}" aria-label="Редкость">
+            ${rarityOptions}
+          </select>
+          <div class="sharpen-controls sharpen-controls--compact">
+            <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="-1" aria-label="Уменьшить заточку">−</button>
+            <input class="sharpen-input sharpen-input--compact" type="number" min="0" max="15" value="${level}" data-action="art-level-input" data-index="${index}" inputmode="numeric" />
+            <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="1" aria-label="Увеличить заточку">+</button>
+          </div>
         </div>
+        <button class="artifact-row__remove" type="button" data-action="remove-artifact" data-index="${index}" aria-label="Убрать артефакт">×</button>
       </div>`;
   }
 

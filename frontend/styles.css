@@ -1846,9 +1846,10 @@ select:focus {
 
 /* Artifact slots */
 .artifact-slots {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 .artifact-slot {
   border-radius: 14px;
@@ -2157,3 +2158,75 @@ body.modal-open { overflow: hidden; }
 .build-container-visual, .build-armor-visual { min-height: 76px; padding: 8px 10px; }
 .build-container-visual__icon, .build-armor-visual__icon { width: 56px; height: 56px; flex-basis: 56px; }
 .build-item-icon { width: 50px; height: 50px; }
+
+/* Artifact rows (list layout) */
+.artifact-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.03);
+  transition: background .15s ease, border-color .15s ease, transform .12s ease;
+}
+.artifact-row--filled { cursor: grab; }
+.artifact-row--filled:hover { background: rgba(255,255,255,0.06); }
+.artifact-row--filled:active { cursor: grabbing; }
+.artifact-row.is-dragging { opacity: .45; }
+.artifact-row.is-drop-target { outline: 2px dashed rgba(255,255,255,0.45); outline-offset: -2px; background: rgba(255,255,255,0.06); }
+.artifact-row__pick {
+  width: 100%; min-height: 44px; display:flex; align-items:center; gap:10px;
+  padding: 0; border:0; background:transparent; color:#bcbcbc; cursor:pointer; text-align:left;
+}
+.artifact-row__plus {
+  width: 34px; height: 34px; flex: 0 0 34px; border-radius: 10px;
+  display:flex; align-items:center; justify-content:center;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+  color:#d8d8d8; font-size: 1.1rem;
+}
+.artifact-row__pick-text { font-size: 0.8rem; color:#a8a8a8; }
+.artifact-row__iconbtn {
+  width: 42px; height: 42px; flex: 0 0 42px; padding:0; border-radius: 10px;
+  border:1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.22);
+  display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden;
+}
+.artifact-row__icon { width: 36px; height: 36px; object-fit: contain; display:block; }
+.artifact-row__main { min-width:0; flex:1 1 auto; }
+.artifact-row__name { font-size: 0.8rem; font-weight: 700; line-height: 1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.artifact-row__meta { margin-top: 3px; display:flex; align-items:center; gap:6px; min-width:0; font-size: 0.68rem; color:#a8a8a8; white-space:nowrap; overflow:hidden; }
+.artifact-row__rarity-dot { width:7px; height:7px; border-radius:50%; flex:0 0 7px; }
+.artifact-row__meta-text { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.artifact-row__meta-sep { color:#666; flex:0 0 auto; }
+.artifact-row__stats-inline { display:inline-flex; gap:8px; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.artifact-row__stat { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.artifact-row__controls { display:flex; align-items:center; gap:8px; flex:0 1 auto; margin-left:auto; min-width:0; flex-wrap:wrap; justify-content:flex-end; }
+.artifact-rarity-select--row { max-width: 128px; min-width: 0; width: 100%; }
+.artifact-row__remove {
+  width: 28px; height: 28px; flex: 0 0 28px; border-radius: 8px;
+  border:1px solid rgba(255,255,255,0.08); background: transparent; color:#9a9a9a; cursor:pointer;
+}
+.artifact-row__remove:hover { color:#fff; background:rgba(255,90,90,0.12); border-color:rgba(255,90,90,0.25); }
+
+@media (max-width: 1100px) {
+  .artifact-row { flex-wrap: wrap; }
+  .artifact-row__controls { width: 100%; margin-left: 52px; justify-content: space-between; }
+}
+@media (max-width: 640px) {
+  .artifact-row__controls { margin-left: 0; flex-wrap: wrap; }
+  .artifact-rarity-select--row { max-width: 100%; flex: 1 1 140px; }
+}
+
+@media (min-width: 921px) {
+  body.page-builds .artifact-slots { gap: 4px; max-height: none; overflow: visible; }
+  body.page-builds .artifact-row { padding: 5px 8px; gap: 8px; min-height: 0; }
+  body.page-builds .artifact-row__iconbtn { width: 36px; height: 36px; flex-basis:36px; border-radius: 8px; }
+  body.page-builds .artifact-row__icon { width: 30px; height: 30px; }
+  body.page-builds .artifact-row__name { font-size: 0.74rem; }
+  body.page-builds .artifact-row__meta { font-size: 0.62rem; margin-top: 2px; gap:4px; }
+  body.page-builds .artifact-row__plus { width: 28px; height: 28px; flex-basis:28px; font-size: 1rem; }
+  body.page-builds .artifact-row__pick { min-height: 36px; }
+  body.page-builds .artifact-row__remove { width: 24px; height: 24px; flex-basis:24px; }
+  body.page-builds .artifact-rarity-select--row { max-width: 118px; height: 24px; font-size: 0.62rem; }
+}
