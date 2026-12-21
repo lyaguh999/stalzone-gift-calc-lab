@@ -14,12 +14,12 @@
   };
 
   const RANK_COLORS = {
-    DEFAULT: '#9ca3af',
-    RANK_NEWBIE: '#6fbf8a',
-    RANK_STALKER: '#4ea0e8',
-    RANK_VETERAN: '#c08ad8',
-    RANK_MASTER: '#e3a45a',
-    RANK_LEGEND: '#f0d37a',
+    DEFAULT: '#9CA3AF',
+    RANK_NEWBIE: '#009966',
+    RANK_STALKER: '#0357b7',
+    RANK_VETERAN: '#9933cc',
+    RANK_MASTER: '#993333',
+    RANK_LEGEND: '#cc9933',
   };
 
   const ART_CATEGORY_LABELS = {
@@ -347,9 +347,15 @@
     const c = state.container;
     if (!c) {
       els.containerName.textContent = 'Не выбран';
+      els.containerName.style.color = '';
       els.containerIconWrap.innerHTML = '<span class="build-empty-icon">?</span>';
+      els.containerIconWrap.style.borderColor = '';
+      els.containerIconWrap.style.boxShadow = '';
+      els.containerVisual.style.borderColor = '';
       els.containerRank.textContent = '—';
       els.containerRank.style.setProperty('--rank-color', '#7f93ab');
+      els.containerRank.style.borderColor = '';
+      els.containerRank.style.color = '';
       els.containerCapacity.textContent = 'Слотов для артефактов: 0';
       els.containerSlotsBadge.textContent = '0 / 0';
       els.containerStats.innerHTML = `
@@ -363,11 +369,17 @@
     }
     const { item, detail } = c;
     const name = getRuName(detail) || item.name;
-    els.containerName.textContent = name;
-    els.containerIconWrap.innerHTML = `<img src="${escapeHtml(iconUrl(item.icon))}" alt="${escapeHtml(name)}" class="build-item-icon" loading="lazy" />`;
     const rColor = rankColor(item.color);
+    els.containerName.textContent = name;
+    els.containerName.style.color = rColor;
+    els.containerIconWrap.innerHTML = `<img src="${escapeHtml(iconUrl(item.icon))}" alt="${escapeHtml(name)}" class="build-item-icon" loading="lazy" />`;
+    els.containerIconWrap.style.borderColor = rColor;
+    els.containerIconWrap.style.boxShadow = `0 0 0 1px ${rColor}, 0 0 14px ${rColor}22`;
+    els.containerVisual.style.borderColor = rColor + '55';
     els.containerRank.textContent = rankLabel(item.color);
     els.containerRank.style.setProperty('--rank-color', rColor);
+    els.containerRank.style.borderColor = rColor;
+    els.containerRank.style.color = rColor;
     const stats = detail ? extractContainerStats(detail) : null;
     const cap = detail ? getContainerCapacity(detail) : 0;
     els.containerCapacity.textContent = 'Слотов для артефактов: ' + cap;
@@ -423,6 +435,7 @@
     const icon = iconUrl(item.icon);
     const level = clamp(Number(slot.level) || 0, 0, 15);
     const quality = clamp(Number(slot.quality) || 100, 1, 200);
+    const rColor = rankColor(item.color);
     const detail = slot.variantDetail || slot.detail;
     const primary = detail ? extractArtifactPrimary(detail) : [];
     const statsHtml = primary.slice(0, 4).map((st) => {
@@ -434,13 +447,13 @@
     }).join('');
     const more = primary.length > 4 ? `<div class="artifact-stat artifact-stat--more">+ ещё ${primary.length - 4}</div>` : '';
     return `
-      <div class="artifact-slot artifact-slot--filled">
+      <div class="artifact-slot artifact-slot--filled" style="border-color:${escapeHtml(rColor)}55;">
         <div class="artifact-slot__top">
-          <button class="artifact-slot__iconbtn" type="button" data-action="pick-artifact" data-index="${index}" aria-label="Выбрать артефакт">
+          <button class="artifact-slot__iconbtn" type="button" data-action="pick-artifact" data-index="${index}" aria-label="Выбрать артефакт" style="border-color:${escapeHtml(rColor)}; box-shadow:0 0 0 1px ${escapeHtml(rColor)}, 0 0 12px ${escapeHtml(rColor)}22;">
             <img src="${escapeHtml(icon)}" alt="${escapeHtml(name)}" class="artifact-slot__icon" loading="lazy" />
           </button>
           <div class="artifact-slot__meta">
-            <div class="artifact-slot__name" title="${escapeHtml(name)}">${escapeHtml(name)}</div>
+            <div class="artifact-slot__name" title="${escapeHtml(name)}" style="color:${escapeHtml(rColor)}">${escapeHtml(name)}</div>
             <div class="artifact-slot__sub">Качество ${quality}% · <span class="artifact-slot__lvl">+${level}</span></div>
           </div>
           <button class="artifact-slot__remove" type="button" data-action="remove-artifact" data-index="${index}" aria-label="Убрать артефакт">×</button>
@@ -462,9 +475,15 @@
     const a = state.armor;
     if (!a) {
       els.armorName.textContent = 'Не выбрана';
+      els.armorName.style.color = '';
       els.armorIconWrap.innerHTML = '<span class="build-empty-icon">+</span>';
+      els.armorIconWrap.style.borderColor = '';
+      els.armorIconWrap.style.boxShadow = '';
+      els.armorVisual.style.borderColor = '';
       els.armorRank.textContent = '—';
       els.armorRank.style.setProperty('--rank-color', '#7f93ab');
+      els.armorRank.style.borderColor = '';
+      els.armorRank.style.color = '';
       els.armorClass.textContent = 'Класс: —';
       els.armorStats.innerHTML = '<div class="build-empty-note">Выберите броню, чтобы увидеть характеристики.</div>';
       els.armorLevelInput.value = 0;
@@ -475,10 +494,17 @@
       return;
     }
     const name = getRuName(a.detail) || a.item.name;
+    const aColor = rankColor(a.item.color);
     els.armorName.textContent = name;
+    els.armorName.style.color = aColor;
     els.armorIconWrap.innerHTML = `<img src="${escapeHtml(iconUrl(a.item.icon))}" alt="${escapeHtml(name)}" class="build-item-icon" loading="lazy" />`;
+    els.armorIconWrap.style.borderColor = aColor;
+    els.armorIconWrap.style.boxShadow = `0 0 0 1px ${aColor}, 0 0 14px ${aColor}22`;
+    els.armorVisual.style.borderColor = aColor + '55';
     els.armorRank.textContent = rankLabel(a.item.color);
-    els.armorRank.style.setProperty('--rank-color', rankColor(a.item.color));
+    els.armorRank.style.setProperty('--rank-color', aColor);
+    els.armorRank.style.borderColor = aColor;
+    els.armorRank.style.color = aColor;
     const cat = a.item.category || '';
     const catLabels = { combat: 'Боевые', combined: 'Комбинированные', scientist: 'Научные', clothes: 'Одежда' };
     els.armorClass.textContent = 'Класс: ' + (catLabels[cat] || cat || '—');
@@ -645,11 +671,11 @@
       const sub = kind === 'artifact' ? (ART_CATEGORY_LABELS[it.category] || it.category || '') : (kind === 'container' ? (it.category === 'backpacks' ? 'Рюкзак' : 'Контейнер') : ( {combat:'Боевой',combined:'Комбинированный',scientist:'Научный',clothes:'Одежда'}[it.category] || ''));
       return `
         <button type="button" class="picker-item" data-pick-id="${escapeHtml(it.id)}" data-pick-kind="${escapeHtml(kind)}">
-          <span class="picker-item__icon" style="--rank-color:${escapeHtml(rColor)}">
+          <span class="picker-item__icon" style="--rank-color:${escapeHtml(rColor)}; border-color:${escapeHtml(rColor)}88; box-shadow:0 0 0 1px ${escapeHtml(rColor)}55;">
             ${icon ? `<img src="${escapeHtml(icon)}" alt="" loading="lazy" />` : '<span class="build-empty-icon">?</span>'}
           </span>
           <span class="picker-item__body">
-            <span class="picker-item__name">${escapeHtml(name)}</span>
+            <span class="picker-item__name" style="color:${escapeHtml(rColor)}">${escapeHtml(name)}</span>
             <span class="picker-item__sub">${escapeHtml(sub)}${sub && rank ? ' · ' : ''}${escapeHtml(rank)}</span>
           </span>
           <span class="picker-item__rank" style="color:${escapeHtml(rColor)}">${escapeHtml(shortRank(it.color))}</span>

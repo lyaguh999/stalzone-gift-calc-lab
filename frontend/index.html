@@ -14,7 +14,6 @@
     <div class="blob blob-3"></div>
     <div class="bg-dimmer"></div>
   </div>
-  <canvas id="snow-canvas" aria-hidden="true"></canvas>
 
   <nav class="site-nav" aria-label="Основная навигация">
     <a class="site-nav__brand" href="index.html" aria-label="STALZONE LAB">
@@ -31,8 +30,7 @@
   <div class="app-shell">
     <!-- Верхний ряд: заголовок калькулятора и баннер клана (пополам) -->
     <div class="top-row">
-      <header class="hero-header snow-capped">
-        <div class="snow-cap" aria-hidden="true"></div>
+      <header class="hero-header">
         <div class="hero-content">
           <div class="hero-badge">Stalzone • Ивент «Ёлочка»</div>
           <h1>Калькулятор подарков</h1>
@@ -68,10 +66,9 @@
         href="https://discord.gg/bTBgtCKQAp"
         target="_blank"
         rel="noopener noreferrer"
-        class="yt-banner snow-capped"
+        class="yt-banner"
         aria-label="Клан BOOFAHOLICS — перейти в Discord"
       >
-        <div class="snow-cap" aria-hidden="true"></div>
         <div class="yt-banner-media">
           <img src="boofaholics-banner.jpg" alt="Клан BOOFAHOLICS" />
           <div class="yt-banner-overlay" aria-hidden="true"></div>
@@ -88,8 +85,7 @@
     <main class="main-grid">
       <!-- Левая колонка: Скриншот и Распознанные слоты -->
       <div class="left-column">
-        <section class="card snow-capped upload-card">
-          <div class="snow-cap" aria-hidden="true"></div>
+        <section class="card upload-card">
           <div class="card-header">
             <h2>Скриншот инвентаря</h2>
             <button
@@ -150,8 +146,7 @@
       </div>
 
       <!-- Правая колонка: Цены, Количество, Итог -->
-      <section class="card snow-capped calc-card">
-        <div class="snow-cap" aria-hidden="true"></div>
+      <section class="card calc-card">
         <div class="card-header">
           <h2>Цены и количество</h2>
           <button id="reset-counts-btn" type="button" class="btn btn-ghost btn-sm" title="Обнулить количество">
