@@ -1181,7 +1181,8 @@
     return { pos, neg };
   }
 
-  // Wiki sorts by the max value of the first selected positive stat (base stats only).
+  // Значение для сортировки: максимальное значение первого выбранного
+  // положительного свойства (учитываются только базовые статы).
   function getArtifactStatSortValue(item, shortKey) {
     const packed = item && state.artifactStats ? state.artifactStats[item.id] : null;
     if (!packed) return null;
@@ -1371,11 +1372,14 @@
       }
       const byName = (a, b) => RU_COLLATOR.compare(a.name || '', b.name || '') || String(a.id || '').localeCompare(String(b.id || ''));
       const firstPos = posSel[0];
+      // Лучшие сверху: сортируем по убыванию максимального значения
+      // первого выбранного положительного свойства.
+      // Артефакты без этого свойства остаются в конце списка.
       items = items.slice().sort((a, b) => {
         if (firstPos) {
           const va = getArtifactStatSortValue(a, firstPos);
           const vb = getArtifactStatSortValue(b, firstPos);
-          if (va !== null && vb !== null && va !== vb) return va - vb;
+          if (va !== null && vb !== null && va !== vb) return vb - va;
           if (va !== null && vb === null) return -1;
           if (va === null && vb !== null) return 1;
         }
