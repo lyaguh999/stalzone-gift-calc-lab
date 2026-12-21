@@ -573,7 +573,12 @@
     requestAnimationFrame(tick);
   }
 
-  // --- Auction market prices (lunar-zone.ru) ---
+  // --- Auction market prices (waypointlab.ru / lunar-zone.ru) ---
+
+  const SOURCE_LABELS = {
+    waypointlab: "waypointlab.ru",
+    "lunar-zone": "lunar-zone.ru",
+  };
 
   function setMarketStatus(text, kind = "loading") {
     els.marketStatus.textContent = text;
@@ -609,17 +614,35 @@
       if (gift.status === "no_id") {
         meta.textContent = "id предмета не задан в auction-config.json";
       } else if (gift.status === "no_data") {
-        meta.textContent = "нет активных лотов";
+        meta.textContent = gift.note || "нет активных лотов";
       } else {
         const parts = [];
-        if (gift.lot_size > 1) parts.push(`в лоте ${gift.lot_size} шт.`);
-        if (gift.lots) parts.push(`лотов: ${gift.lots}`);
-        if (gift.history_min != null) parts.push(`мин. за 7 дн.: ${formatNumber(gift.history_min)}`);
+        if (gift.lot_size > 1 && Number.isFinite(gift.lot_total)) {
+          parts.push(`лот ${gift.lot_size} шт. за ${formatPrice(gift.lot_total)}`);
+        }
+        if (gift.lots) {
+          parts.push(`лотов: ${formatNumber(gift.lots)}${gift.lots_capped ? "+" : ""}`);
+        }
+        const median = gift.week_median ?? gift.history_avg;
+        if (median != null) parts.push(`медиана за 7 дн.: ${formatPrice(median)}`);
+        if (SOURCE_LABELS[gift.price_source]) parts.push(SOURCE_LABELS[gift.price_source]);
+        if (gift.note) parts.push(gift.note);
         meta.textContent = parts.length ? parts.join(" • ") : "цена за 1 шт.";
       }
 
       info.appendChild(name);
       info.appendChild(meta);
+
+      // For a category with several gifts (e.g. "other") show all variants.
+      const variants = Array.isArray(gift.variants) ? gift.variants : [];
+      if (variants.length > 1) {
+        const breakdown = document.createElement("span");
+        breakdown.className = "market-row-meta market-row-variants";
+        breakdown.textContent = variants
+          .map((v) => `${v.name}: ${Number.isFinite(v.price) ? formatPrice(v.price) : "нет данных"}`)
+          .join(" • ");
+        info.appendChild(breakdown);
+      }
 
       const price = document.createElement("div");
       const hasPrice = Number.isFinite(gift.price);
@@ -634,20 +657,20 @@
 
     const fetchedAt = data.fetched_at ? new Date(data.fetched_at * 1000) : null;
     const timeNote = fetchedAt
-      ? `Обновлено ${fetchedAt.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}`
+      ? `обновлено ${fetchedAt.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}`
       : "";
 
     if (pricedCount === 0) {
       setMarketStatus(
-        "Цены недоступны: укажите игровые id подарков в auction-config.json (см. README).",
+        "Цены недоступны: проверьте игровые id подарков в auction-config.json (см. README).",
         "warn"
       );
       els.marketApplyBtn.disabled = true;
     } else {
-      setMarketStatus(
-        `Цен с аукциона: ${pricedCount} из ${gifts.length}${timeNote ? ` • ${timeNote}` : ""}`,
-        "ok"
-      );
+      const parts = [`Цен с аукциона: ${pricedCount} из ${gifts.length}`];
+      if (data.source) parts.push(`источник: ${data.source}`);
+      if (timeNote) parts.push(timeNote);
+      setMarketStatus(parts.join(" • "), "ok");
       els.marketApplyBtn.disabled = false;
     }
   }
