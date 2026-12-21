@@ -90,9 +90,6 @@
     summaryArmor: $('summary-armor'),
     summaryArtifacts: $('summary-artifacts'),
     buildClearBtn: $('build-clear-btn'),
-    buildSaveBtn: $('build-save-btn'),
-    buildLoadBtn: $('build-load-btn'),
-    buildFileInput: $('build-file-input'),
     boostsList: $('boosts-list'),
     boostsCountBadge: $('boosts-count-badge'),
     boostAddBtn: $('boost-add-btn'),
@@ -815,89 +812,6 @@
     `).join('');
   }
 
-  function buildSavePayload() {
-    return {
-      version: 1,
-      savedAt: new Date().toISOString(),
-      container: state.container ? { id: state.container.item.id, data: state.container.item.data, category: state.container.item.category, name: state.container.item.name, icon: state.container.item.icon, color: state.container.item.color } : null,
-      armor: state.armor ? { id: state.armor.item.id, data: state.armor.item.data, category: state.armor.item.category, name: state.armor.item.name, icon: state.armor.item.icon, color: state.armor.item.color, level: state.armor.level || 0 } : null,
-      artifacts: state.artifacts.map((s) => s ? { id: s.item.id, data: s.item.data, category: s.item.category, name: s.item.name, icon: s.item.icon, color: s.item.color, level: s.level || 0, quality: s.quality || 100 } : null),
-      boosts: state.boosts.map(b => ({ id: b.id, name: b.name, icon: b.icon, category: b.category })),
-    };
-  }
-
-  function downloadJson(filename, obj) {
-    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = filename;
-    document.body.appendChild(a); a.click(); a.remove();
-    URL.revokeObjectURL(url);
-  }
-
-  function saveBuild() {
-    const payload = buildSavePayload();
-    try { localStorage.setItem('stalzone_build_v1', JSON.stringify(payload)); } catch (_) {}
-    downloadJson('stalzone-build.json', payload);
-  }
-
-  async function loadBuildFromFile(e) {
-    const file = e.target.files && e.target.files[0];
-    e.target.value = '';
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const data = JSON.parse(text);
-      await applyBuildPayload(data);
-    } catch (err) {
-      console.error(err);
-      alert('Не удалось загрузить сборку.');
-    }
-  }
-
-  async function applyBuildPayload(data) {
-    if (!data || typeof data !== 'object') return;
-    // container
-    if (data.container && data.container.data) {
-      try {
-        const detail = await fetchJson(dataUrl(data.container.data));
-        state.container = { item: data.container, detail };
-        const cap = getContainerCapacity(detail);
-        state.artifacts = Array.from({ length: cap }, () => null);
-      } catch (_) { state.container = null; state.artifacts = []; }
-    } else {
-      state.container = null; state.artifacts = [];
-    }
-    // armor
-    if (data.armor && data.armor.data) {
-      try {
-        const detail = await fetchJson(dataUrl(data.armor.data));
-        state.armor = { item: data.armor, detail, variantDetail: null, level: clamp(Number(data.armor.level)||0,0,15) };
-        if (state.armor.level > 0) {
-          try { state.armor.variantDetail = await fetchJson(variantDataUrl(state.armor.item.data, state.armor.level)); } catch (_) {}
-        }
-      } catch (_) { state.armor = null; }
-    } else { state.armor = null; }
-    // artifacts
-    const arts = Array.isArray(data.artifacts) ? data.artifacts : [];
-    for (let i = 0; i < Math.min(arts.length, state.artifacts.length); i++) {
-      const a = arts[i];
-      if (!a || !a.data) { state.artifacts[i] = null; continue; }
-      try {
-        const detail = await fetchJson(dataUrl(a.data));
-        const slot = { item: a, detail, variantDetail: null, level: clamp(Number(a.level)||0,0,15), quality: clamp(Number(a.quality)||100,1,200) };
-        if (slot.level > 0) {
-          try { slot.variantDetail = await fetchJson(variantDataUrl(a.data, slot.level)); } catch (_) {}
-        }
-        state.artifacts[i] = slot;
-      } catch (_) { state.artifacts[i] = null; }
-    }
-    // boosts
-    state.boosts = Array.isArray(data.boosts) ? data.boosts.filter(b => b && b.name).slice(0, 20) : [];
-    renderContainer();
-    renderArmor();
-    renderBoosts();
-  }
   // ---------- Events ----------
   function bindEvents() {
     els.containerPickBtn.addEventListener('click', () => openPicker('container'));
@@ -940,10 +854,6 @@
       state.boosts.splice(idx, 1);
       renderBoosts();
     });
-
-    els.buildSaveBtn.addEventListener('click', saveBuild);
-    els.buildLoadBtn.addEventListener('click', () => els.buildFileInput.click());
-    els.buildFileInput.addEventListener('change', loadBuildFromFile);
 
     els.pickerClose.addEventListener('click', closePicker);
     els.pickerModal.addEventListener('click', (e) => {
