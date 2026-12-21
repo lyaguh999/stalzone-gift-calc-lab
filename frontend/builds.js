@@ -465,13 +465,6 @@
     const rColor = rankColor(item.color);
     const detail = slot.variantDetail || slot.detail;
     const primary = detail ? extractArtifactPrimary(detail) : [];
-    const statsHtml = primary.slice(0, 2).map((st) => {
-      const v = artifactComputedValue(st, quality);
-      const color = statColor(st.name, v == null ? 0 : v, st.color);
-      const isPct = /%/.test(st.formatted || '') || isPercentName(st.name);
-      const txt = v == null ? (st.formatted || '—') : formatSigned(v, isPct);
-      return `<span class="artifact-row__stat" style="color:${escapeHtml(color)}">${escapeHtml(txt)}</span>`;
-    }).join('');
     const rarityOptions = ART_RARITIES.map((r) => `<option value="${r.key}" ${r.key === artRarity.key ? 'selected' : ''}>${escapeHtml(r.label)}</option>`).join('');
     return `
       <div class="artifact-row artifact-row--filled" style="--art-rarity:${escapeHtml(rColor)}; border-color:${escapeHtml(rColor)}55;" data-drop-slot="${index}" data-drag-slot="${index}" draggable="true">
@@ -484,8 +477,7 @@
             <span class="artifact-row__rarity-dot" style="background:${escapeHtml(artRarity.color)}"></span>
             <span class="artifact-row__meta-text" style="color:${escapeHtml(artRarity.color)}">${escapeHtml(artRarity.label)}</span>
             <span class="artifact-row__meta-sep">·</span>
-            <span class="artifact-row__meta-text">+${level}</span>
-            ${statsHtml ? `<span class="artifact-row__meta-sep">·</span><span class="artifact-row__stats-inline">${statsHtml}</span>` : ''}
+            <span class="artifact-row__meta-text">Ур. +${level}</span>
           </div>
         </div>
         <div class="artifact-row__controls">
