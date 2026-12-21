@@ -53,14 +53,35 @@
     return String(v);
   }
 
+  const BOOST_PURPOSE_SLOTS = [
+    { key: 'long_time_medicine', icon: 'biceps', label: 'Усиление' },
+    { key: 'short_time_medicine', icon: 'biceps-time', label: 'Кратковременное усиление' },
+    { key: 'healing', icon: 'heal', label: 'Лечение' },
+    { key: 'mobility', icon: 'sprint', label: 'Подвижность' },
+    { key: 'protection', icon: 'shield', label: 'Защита' },
+    { key: 'temperature_protection', icon: 'shield-temperature', label: 'Защита от температуры' },
+    { key: 'rad_protection', icon: 'shield-radiation', label: 'Защита от радиации' },
+    { key: 'psi_protection', icon: 'shield-psy', label: 'Защита от пси-излучения' },
+    { key: 'psi', icon: 'remove-psy', label: 'Вывод пси-излучения' },
+    { key: 'accumulation', icon: 'remove-bio', label: 'Вывод' },
+  ];
+  const BOOST_PURPOSE_LABELS = {};
+  BOOST_PURPOSE_SLOTS.forEach((s) => { BOOST_PURPOSE_LABELS[s.key] = s.label; });
+  const BOOST_CATEGORY_LABELS = { food: 'Еда', drink: 'Напиток', medicine: 'Медицина' };
+  const BOOST_FAVORITES_KEY = 'stalzone_buff_favorites_v1';
+  const BOOST_PRESETS_KEY = 'stalzone_boost_presets_v1';
+
   const state = {
     catalog: { containers: [], armor: [], artifacts: [], boosts: [] },
     artifactStats: {},    // compact stat ranges keyed by artifact id (exbo_id)
     container: null,      // { item, detail }
     armor: null,          // { item, detail, level }
     artifacts: [],        // [{ item, detail, level, quality }]
-    boosts: [],           // [{ id, name, icon, category }]
-    picker: { kind: null, slotIndex: null, filter: 'all', selectedId: null },
+    boosts: [],           // boost catalog items [{ id, name, icon, category, purposeKey, stats, ... }]
+    boostsEnabled: true,
+    buffFavorites: new Set(),
+    boostPresets: [],
+    picker: { kind: null, slotIndex: null, filter: 'all', selectedId: null, boostStat: '', boostPurpose: '' },
     openExtras: {},
     _ready: false,
   };
@@ -99,14 +120,33 @@
     summaryArmor: $('summary-armor'),
     summaryArtifacts: $('summary-artifacts'),
     buildClearBtn: $('build-clear-btn'),
-    boostsList: $('boosts-list'),
     boostsCountBadge: $('boosts-count-badge'),
+    boostBlock: $('boost-block'),
+    boostSlots: $('boost-slots'),
+    boostHint: $('boost-hint'),
+    boostAddBtn: $('boost-add-btn'),
+    boostToggleBtn: $('boost-toggle-btn'),
+    boostPresetsBtn: $('boost-presets-btn'),
     boostClearBtn: $('boost-clear-btn'),
-    boostCats: $('boost-cats'),
+    buffTip: $('buff-tip'),
+    confirmModal: $('confirm-modal'),
+    confirmTitle: $('confirm-title'),
+    confirmBody: $('confirm-body'),
+    confirmOk: $('confirm-ok'),
+    confirmCancel: $('confirm-cancel'),
+    confirmClose: $('confirm-close'),
+    presetsModal: $('boost-presets-modal'),
+    presetsClose: $('boost-presets-close'),
+    presetsList: $('boost-presets-list'),
+    presetsName: $('boost-preset-name'),
+    presetsSave: $('boost-preset-save'),
     pickerModal: $('picker-modal'),
     pickerTitle: $('picker-title'),
     pickerEyebrow: $('picker-eyebrow'),
     pickerSearch: $('picker-search'),
+    pickerBoostFilters: $('picker-boost-filters'),
+    pickerBoostStat: $('picker-boost-stat'),
+    pickerBoostPurpose: $('picker-boost-purpose'),
     pickerFilters: $('picker-filters'),
     pickerList: $('picker-list'),
     pickerClose: $('picker-close'),
@@ -310,6 +350,15 @@
     chemical_burn_dmg_factor: { label: 'Химзащита', pct: false },
     reaction_to_burn: { label: 'Реакция на ожог', pct: true },
     stopping_protection: { label: 'Стойкость', pct: true },
+    frost_protection: { label: 'Защита от холода', pct: false },
+    radiation_dmg_factor: { label: 'Сопротивление радиации', pct: true },
+    thermal_dmg_factor: { label: 'Сопротивление температуре', pct: true },
+    biological_dmg_factor: { label: 'Сопротивление биозаражению', pct: true },
+    bleeding_dmg_factor: { label: 'Сопротивление кровотечению', pct: true },
+    psycho_dmg_factor: { label: 'Сопротивление пси-излучению', pct: true },
+    frost_dmg_factor: { label: 'Сопротивление холоду', pct: true },
+    toxic_accumulation: { label: 'Отравление', pct: false },
+    filler_modifier: { label: 'Заработок с событий', pct: true },
     radiation_protection: { label: 'Защита от радиации', pct: false },
     thermal_protection: { label: 'Защита от температуры', pct: false },
     psycho_protection: { label: 'Защита от пси-излучения', pct: false },
@@ -334,13 +383,14 @@
   const ARTIFACT_TOTAL_ORDER = [
     'health_bonus', 'heal_efficiency', 'regeneration_bonus', 'artefakt_heal', 'bleeding_accumulation',
     'speed_modifier', 'sprint_speed_modifier', 'stamina_bonus', 'stamina_regeneration_bonus', 'max_weight_bonus',
-    'bullet_dmg_factor', 'tear_dmg_factor', 'stopping_protection', 'explosion_dmg_factor', 'burn_dmg_factor',
-    'chemical_burn_dmg_factor', 'electra_dmg_factor', 'radiation_protection_short', 'radiation_protection',
+    'bullet_dmg_factor', 'tear_dmg_factor', 'stopping_protection', 'explosion_dmg_factor', 'burn_dmg_factor', 'chemical_burn_dmg_factor',
+    'electra_dmg_factor', 'radiation_protection_short', 'radiation_protection',
     'thermal_protection', 'biological_protection', 'psycho_protection', 'frost_protection', 'bleeding_protection',
+    'radiation_dmg_factor', 'thermal_dmg_factor', 'biological_dmg_factor', 'bleeding_dmg_factor', 'psycho_dmg_factor', 'frost_dmg_factor',
     'reaction_to_burn', 'reaction_to_electroshock', 'reaction_to_chemical_burn', 'reaction_to_tear',
-    'recoil_bonus', 'wiggle_bonus',
+    'recoil_bonus', 'wiggle_bonus', 'filler_modifier',
     'psycho_accumulation', 'thermal_accumulation', 'radiation_accumulation', 'frost_accumulation',
-    'biological_accumulation', 'combustion_accumulation',
+    'biological_accumulation', 'combustion_accumulation', 'toxic_accumulation',
   ];
 
   function calcClamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -563,7 +613,7 @@
       calculated: calculateArtifactStat(st, art, effectiveness),
     }));
   }
-  function computeArtifactTotals(slots, containerParams, statsLibrary) {
+  function computeArtifactTotals(slots, containerParams, statsLibrary, buffs) {
     const protection = calcClamp(Number(containerParams && containerParams.protection) || 0, 0, 100);
     const effRaw = containerParams ? Number(containerParams.effectiveness) : 100;
     const effectiveness = Number.isFinite(effRaw) ? effRaw : 100;
@@ -586,7 +636,9 @@
         if (st.isPercent) entry.isPercent = true;
       }
     }
-    // Recompute sign on the summed value (anomaly accumulation keys are "good" when <= 0).
+    // Recompute sign on the summed artifact value (anomaly accumulation keys are "good" when <= 0).
+    // Container protection reduces negative artifact accumulation stats BEFORE buffs are added
+    // (buffs/grenades are never scaled by container protection — same as stalzone.wiki).
     for (const st of totals.values()) {
       if (st.shortKey === 'speed_modifier') st.isPositive = st.calculated >= 0;
       else if (CAN_BE_POSITIVE_AND_NEGATIVE_STAT_KEYS.has(st.shortKey)) st.isPositive = st.calculated <= 0;
@@ -594,6 +646,37 @@
       if (!st.isPositive && PROTECTED_BY_CONTAINER_STAT_KEYS.has(st.shortKey)) {
         st.calculated *= 1 - protection / 100;
       }
+    }
+    // Merge selected boosts: flat additive stats, no quality/level/effectiveness scaling.
+    for (const buff of Array.isArray(buffs) ? buffs : []) {
+      if (!buff || !Array.isArray(buff.stats)) continue;
+      for (const bs of buff.stats) {
+        const bsKey = toFullStatKey(bs.fullKey || bs.key);
+        const shortKey = toShortStatKey(bsKey);
+        const value = Number(bs.value);
+        if (!bsKey || !Number.isFinite(value) || Math.abs(value) < 1e-12) continue;
+        const info = ART_STAT_INFO[shortKey];
+        let entry = totals.get(bsKey);
+        if (!entry) {
+          entry = {
+            key: bsKey,
+            shortKey,
+            name: (info && info.label) || bs.label || shortKey,
+            isPercent: bs.isPercent !== undefined ? !!bs.isPercent : !!(info && info.pct),
+            calculated: 0,
+          };
+          totals.set(bsKey, entry);
+        } else if (bs.isPercent) {
+          entry.isPercent = true;
+        }
+        entry.calculated += value;
+      }
+    }
+    // Recompute signs on the combined sum.
+    for (const st of totals.values()) {
+      if (st.shortKey === 'speed_modifier') st.isPositive = st.calculated >= 0;
+      else if (CAN_BE_POSITIVE_AND_NEGATIVE_STAT_KEYS.has(st.shortKey)) st.isPositive = st.calculated <= 0;
+      else st.isPositive = st.calculated > 0;
     }
     const results = Array.from(totals.values());
     const byKey = new Map(results.map((r) => [r.shortKey, r.calculated]));
@@ -771,26 +854,22 @@
             <span class="artifact-row__name" title="${escapeHtml(name)}" style="color:${escapeHtml(artRarity.color)}">${escapeHtml(name)}</span>
             <span class="artifact-row__meta">
               <span class="artifact-row__rarity-dot" style="background:${escapeHtml(artRarity.color)}"></span>
-              <span class="artifact-row__meta-text" style="color:${escapeHtml(artRarity.color)}">${escapeHtml(artRarity.label)}</span>
-              <span class="artifact-row__meta-sep">·</span>
-              <span class="artifact-row__meta-text">Ур. +${level}</span>
-              <span class="artifact-row__meta-sep">·</span>
               <span class="artifact-row__meta-text">Кач. ${escapeHtml(formatQualityValue(quality))}%</span>
             </span>
           </div>
         </div>
         <div class="artifact-row__controls">
           <div class="artifact-level-wrap">
-            <div class="sharpen-controls sharpen-controls--compact">
-              <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="-1" aria-label="Уменьшить заточку">−</button>
-              <span class="sharpen-level">+${level}</span>
-              <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="1" aria-label="Увеличить заточку">+</button>
-            </div>
             <div class="artifact-quick-levels">
               <button type="button" class="sharpen-quick__btn sharpen-quick__btn--sm ${level===0?'is-active':''}" data-action="art-level-set" data-index="${index}" data-level="0">0</button>
               <button type="button" class="sharpen-quick__btn sharpen-quick__btn--sm ${level===5?'is-active':''}" data-action="art-level-set" data-index="${index}" data-level="5">+5</button>
               <button type="button" class="sharpen-quick__btn sharpen-quick__btn--sm ${level===10?'is-active':''}" data-action="art-level-set" data-index="${index}" data-level="10">+10</button>
               <button type="button" class="sharpen-quick__btn sharpen-quick__btn--sm ${level===15?'is-active':''}" data-action="art-level-set" data-index="${index}" data-level="15">+15</button>
+            </div>
+            <div class="sharpen-controls sharpen-controls--compact artifact-stepper">
+              <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="-1" aria-label="Уменьшить заточку">−</button>
+              <span class="sharpen-level">+${level}</span>
+              <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="1" aria-label="Увеличить заточку">+</button>
             </div>
           </div>
           <button class="artifact-row__remove" type="button" data-action="remove-artifact" data-index="${index}" aria-label="Убрать артефакт">×</button>
@@ -904,12 +983,15 @@
       }).join('') : '<div class="build-empty-note">Нет характеристик.</div>';
     }
 
-    // Artifact totals
-    const calc = computeArtifactTotals(state.artifacts, getContainerCalcParams(), state.artifactStats || {});
+    // Artifact + buff totals
+    const activeBuffs = state.boostsEnabled === false ? [] : (state.boosts || []);
+    const calc = computeArtifactTotals(state.artifacts, getContainerCalcParams(), state.artifactStats || {}, activeBuffs);
     const agg = calc.results.filter((s) => Math.abs(s.calculated) > 1e-9);
-    if (!agg.length) {
-      if (els.totalsSummary) els.totalsSummary.innerHTML = '<div class="build-empty-note">Артефакты не выбраны.</div>';
-      els.totalsArtifacts.innerHTML = '<div class="build-empty-note">Артефакты не выбраны.</div>';
+    const hasArtifacts = (state.artifacts || []).some((s) => s && s.item);
+    const hasCalcInput = hasArtifacts || activeBuffs.length > 0;
+    if (!hasCalcInput) {
+      if (els.totalsSummary) els.totalsSummary.innerHTML = '<div class="build-empty-note">Артефакты и усиления не выбраны.</div>';
+      els.totalsArtifacts.innerHTML = '<div class="build-empty-note">Артефакты и усиления не выбраны.</div>';
     } else {
       if (els.totalsSummary) {
         const summaryRows = [
@@ -927,56 +1009,118 @@
         if (ra !== rb) return ra - rb;
         return a.name.localeCompare(b.name, 'ru');
       });
-      els.totalsArtifacts.innerHTML = agg.map((s) => {
+      els.totalsArtifacts.innerHTML = agg.length ? agg.map((s) => {
         const isSpeed = s.shortKey === 'speed_modifier';
         const displayValue = isSpeed ? s.calculated + 100 : s.calculated;
         const isPositive = isSpeed ? displayValue > 0 : s.isPositive;
         const color = isPositive ? '#7fd79a' : '#e07a7a';
         const isPct = !!s.isPercent || isSpeed;
         return `<div class="build-kv"><span class="build-kv__k">${escapeHtml(s.name)}</span><span class="build-kv__v" style="color:${escapeHtml(color)}">${escapeHtml(formatCalcValue(displayValue, isPct))}</span></div>`;
-      }).join('');
+      }).join('') : '<div class="build-empty-note">Нет характеристик.</div>';
     }
     saveState();
   }
 
 
+  // ---------- Boosts helpers ----------
+  function boostIconUrl(buff) {
+    if (!buff || !buff.icon) return '';
+    return /^https?:\/\//i.test(buff.icon) ? buff.icon : iconUrl(buff.icon);
+  }
+  function boostCategoryLabel(buff) {
+    return BOOST_CATEGORY_LABELS[buff && buff.category] || '';
+  }
+  function boostPurposeLabel(buff) {
+    if (!buff) return '';
+    return buff.purposeLabel || BOOST_PURPOSE_LABELS[buff.purposeKey] || buff.purposeKey || '';
+  }
+  function formatBuffStatValue(stat) {
+    if (stat && stat.display) return stat.display;
+    const n = Number(stat && stat.value);
+    if (!Number.isFinite(n)) return '—';
+    const sign = n > 0 ? '+' : '';
+    return sign + formatNum(n, 2) + (stat.isPercent ? '%' : '');
+  }
+  function buffStatLabel(stat) {
+    const key = stat && stat.key;
+    return (ART_STAT_INFO[key] && ART_STAT_INFO[key].label) || (stat && stat.label) || key || '';
+  }
+  function populateBoostPickerFilters(presetPurpose) {
+    const boosts = state.catalog.boosts || [];
+    const statsMap = new Map();
+    const purposeMap = new Map();
+    for (const b of boosts) {
+      for (const st of (b.stats || [])) {
+        if (!st.isPositive || !st.key || statsMap.has(st.key)) continue;
+        statsMap.set(st.key, buffStatLabel(st));
+      }
+      if (b.purposeKey && !purposeMap.has(b.purposeKey)) {
+        purposeMap.set(b.purposeKey, b.purposeLabel || BOOST_PURPOSE_LABELS[b.purposeKey] || b.purposeKey);
+      }
+    }
+    if (presetPurpose && !purposeMap.has(presetPurpose)) {
+      purposeMap.set(presetPurpose, BOOST_PURPOSE_LABELS[presetPurpose] || presetPurpose);
+    }
+    const statOpts = Array.from(statsMap.entries()).sort((a, b) => a[1].localeCompare(b[1], 'ru'));
+    els.pickerBoostStat.innerHTML = '<option value="">Все характеристики</option>' +
+      statOpts.map(([k, label]) => `<option value="${escapeHtml(k)}">${escapeHtml(label)}</option>`).join('');
+    const slotIdx = (key) => {
+      const i = BOOST_PURPOSE_SLOTS.findIndex((s) => s.key === key);
+      return i === -1 ? 999 : i;
+    };
+    const purposeOpts = Array.from(purposeMap.entries()).sort((a, b) => slotIdx(a[0]) - slotIdx(b[0]));
+    els.pickerBoostPurpose.innerHTML = '<option value="">Все назначения</option>' +
+      purposeOpts.map(([k, label]) => `<option value="${escapeHtml(k)}">${escapeHtml(label)}</option>`).join('');
+    els.pickerBoostStat.value = '';
+    els.pickerBoostPurpose.value = presetPurpose && purposeMap.has(presetPurpose) ? presetPurpose : '';
+  }
+
   // ---------- Picker ----------
   function openPicker(kind, slotIndex, presetFilter) {
+    const isBoost = kind === 'boost';
     state.picker.kind = kind;
     state.picker.slotIndex = typeof slotIndex === 'number' ? slotIndex : null;
-    state.picker.filter = presetFilter || 'all';
+    state.picker.filter = isBoost ? 'all' : (presetFilter || 'all');
     state.picker.selectedId = null;
+    state.picker.boostStat = '';
+    state.picker.boostPurpose = isBoost && typeof slotIndex === 'string' ? slotIndex : '';
     els.pickerSearch.value = '';
+    if (isBoost) populateBoostPickerFilters(state.picker.boostPurpose);
     const titles = {
       container: ['Контейнер', 'Выберите контейнер'],
       armor: ['Броня', 'Выберите броню'],
       artifact: ['Артефакт', 'Выберите артефакт'],
-      boost: ['Буст', 'Выберите усиление / расходник'],
+      boost: ['Усиления', 'Выбор усилителя'],
     };
     const t = titles[kind] || ['Выбор', 'Выберите предмет'];
     els.pickerEyebrow.textContent = t[0];
     els.pickerTitle.textContent = t[1];
     const isArtifact = kind === 'artifact';
-    els.pickerSplit.classList.toggle('is-detail-mode', isArtifact);
-    els.pickerFooter.style.display = isArtifact ? '' : 'none';
+    const detailMode = isArtifact || isBoost;
+    els.pickerSplit.classList.toggle('is-detail-mode', detailMode);
+    els.pickerFooter.style.display = detailMode ? '' : 'none';
     els.pickerSelectBtn.disabled = true;
-    els.pickerSelectBtn.textContent = 'Выбрать артефакт';
+    els.pickerSelectBtn.textContent = isBoost ? 'Выбрать усилитель' : 'Выбрать артефакт';
+    if (els.pickerBoostFilters) els.pickerBoostFilters.hidden = !isBoost;
     renderPickerDetail(null);
     renderPickerFilters();
     renderPickerList();
     els.pickerModal.classList.add('is-open');
     els.pickerModal.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('modal-open');
+    syncModalBodyClass();
     setTimeout(() => els.pickerSearch.focus(), 30);
   }
 
   function closePicker() {
     els.pickerModal.classList.remove('is-open');
     els.pickerModal.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('modal-open');
+    syncModalBodyClass();
+    if (els.pickerBoostFilters) els.pickerBoostFilters.hidden = true;
     state.picker.kind = null;
     state.picker.slotIndex = null;
     state.picker.selectedId = null;
+    state.picker.boostStat = '';
+    state.picker.boostPurpose = '';
   }
 
   function getPickerItems() {
@@ -984,15 +1128,23 @@
     if (kind === 'container') return state.catalog.containers;
     if (kind === 'armor') return state.catalog.armor;
     if (kind === 'artifact') return (state.catalog.artifacts || []).filter((it) => !!it.category);
-    if (kind === 'boost') return state.catalog.boosts;
+    if (kind === 'boost') return state.catalog.boosts || [];
     return [];
   }
 
   function renderPickerFilters() {
     const kind = state.picker.kind;
-    let html = '';
     const mk = (value, label) => `<button type="button" class="picker-filter ${state.picker.filter === value ? 'is-active' : ''}" data-filter="${escapeHtml(value)}">${escapeHtml(label)}</button>`;
-    html += mk('all', 'Все');
+    if (kind === 'boost') {
+      const favCount = state.buffFavorites ? state.buffFavorites.size : 0;
+      let html = mk('all', 'Все усиления') + mk('favorites', favCount ? `Избранные (${favCount})` : 'Избранные');
+      if (state.picker.boostStat || state.picker.boostPurpose) {
+        html += '<button type="button" class="picker-filter picker-filter--reset" data-boost-reset="1">Сбросить фильтры</button>';
+      }
+      els.pickerFilters.innerHTML = html;
+      return;
+    }
+    let html = mk('all', 'Все');
     if (kind === 'container') {
       html += mk('containers', 'Контейнеры');
       html += mk('backpacks', 'Рюкзаки');
@@ -1007,21 +1159,6 @@
       html += mk('gravity', 'Грави');
       html += mk('thermal', 'Термо');
       html += mk('other_arts', 'Прочие');
-    } else if (kind === 'boost') {
-      html += mk('food', 'Еда');
-      html += mk('drink', 'Напитки');
-      html += mk('medicine', 'Медицина');
-      html += '<span class="picker-filter-sep"></span>';
-      html += mk('purpose:Усиление', 'Усиление');
-      html += mk('purpose:Кратковременное усиление', 'Кратковременное');
-      html += mk('purpose:Подвижность', 'Подвижность');
-      html += mk('purpose:Лечение', 'Лечение');
-      html += mk('purpose:Защита', 'Защита');
-      html += mk('purpose:Защита от пси-излучения', 'Пси-защита');
-      html += mk('purpose:Вывод пси-излучения', 'Вывод пси');
-      html += mk('purpose:Защита от температуры', 'Темп. защита');
-      html += mk('purpose:Защита от радиации', 'Рад. защита');
-      html += mk('purpose:Вывод', 'Вывод');
     }
     els.pickerFilters.innerHTML = html;
   }
@@ -1031,32 +1168,46 @@
     const q = (els.pickerSearch.value || '').trim().toLowerCase();
     const filter = state.picker.filter;
     let items = getPickerItems();
-    if (filter && filter !== 'all') {
-      if (filter.startsWith('purpose:')) {
-        const p = filter.slice('purpose:'.length);
-        items = items.filter((it) => Array.isArray(it.purposes) ? it.purposes.includes(p) : false);
-      } else {
-        items = items.filter((it) => it.category === filter);
-      }
+    if (kind === 'boost') {
+      if (filter === 'favorites') items = items.filter((it) => state.buffFavorites.has(it.id));
+      if (state.picker.boostStat) items = items.filter((it) => (it.stats || []).some((st) => st.key === state.picker.boostStat && st.isPositive));
+      if (state.picker.boostPurpose) items = items.filter((it) => it.purposeKey === state.picker.boostPurpose);
+    } else if (filter && filter !== 'all') {
+      items = items.filter((it) => it.category === filter);
     }
     if (q) {
       items = items.filter((it) => (it.name || '').toLowerCase().includes(q) || (it.id || '').toLowerCase().includes(q));
     }
     if (!items.length) {
       els.pickerList.innerHTML = '<div class="picker-empty">Ничего не найдено.</div>';
-      if (kind === 'artifact') renderPickerDetail(null);
+      if (kind === 'artifact' || kind === 'boost') renderPickerDetail(null);
       return;
     }
     const limited = items.slice(0, 300);
     els.pickerList.innerHTML = limited.map((it) => {
       const name = it.name || it.id;
-      const icon = kind === 'boost' ? (it.icon || '') : iconUrl(it.icon);
-      const rColor = kind === 'boost' ? '#bdbdbd' : rankColor(it.color);
-      const rank = kind === 'boost' ? ({food:'Еда',drink:'Напиток',medicine:'Медицина'}[it.category] || '') : rankLabel(it.color);
+      const selected = (kind === 'artifact' || kind === 'boost') && state.picker.selectedId === it.id;
+      if (kind === 'boost') {
+        const icon = boostIconUrl(it);
+        const rColor = rankColor(it.color);
+        const subParts = [boostCategoryLabel(it), boostPurposeLabel(it)].filter(Boolean);
+        const fav = state.buffFavorites.has(it.id);
+        return `
+          <button type="button" class="picker-item ${selected ? 'is-selected' : ''}" data-pick-id="${escapeHtml(it.id)}" data-pick-kind="boost">
+            <span class="picker-item__icon" style="--rank-color:${escapeHtml(rColor)}; border-color:${escapeHtml(rColor)}88; box-shadow:0 0 0 1px ${escapeHtml(rColor)}55;">
+              ${icon ? `<img src="${escapeHtml(icon)}" alt="" loading="lazy" />` : '<span class="build-empty-icon">?</span>'}
+            </span>
+            <span class="picker-item__body">
+              <span class="picker-item__name" style="color:${escapeHtml(rColor)}">${escapeHtml(name)}${fav ? ' <span class="picker-item__fav" title="В избранном">★</span>' : ''}</span>
+              <span class="picker-item__sub">${escapeHtml(subParts.join(' · '))}</span>
+            </span>
+            <span class="picker-item__rank" style="color:${escapeHtml(rColor)}">${escapeHtml(shortRank(it.color))}</span>
+          </button>`;
+      }
+      const icon = iconUrl(it.icon);
+      const rColor = rankColor(it.color);
       const sub = kind === 'artifact' ? (ART_CATEGORY_LABELS[it.category] || it.category || '')
-        : kind === 'boost' ? ({food:'Еда',drink:'Напиток',medicine:'Медицина'}[it.category] || '')
-        : (kind === 'container' ? (it.category === 'backpacks' ? 'Рюкзак' : 'Контейнер') : ( {combat:'Боевой',combined:'Комбинированный',scientist:'Научный',clothes:'Одежда'}[it.category] || ''));
-      const selected = kind === 'artifact' && state.picker.selectedId === it.id;
+        : (kind === 'container' ? (it.category === 'backpacks' ? 'Рюкзак' : 'Контейнер') : ({ combat: 'Боевой', combined: 'Комбинированный', scientist: 'Научный', clothes: 'Одежда' }[it.category] || ''));
       return `
         <button type="button" class="picker-item ${selected ? 'is-selected' : ''}" data-pick-id="${escapeHtml(it.id)}" data-pick-kind="${escapeHtml(kind)}">
           <span class="picker-item__icon" style="--rank-color:${escapeHtml(rColor)}; border-color:${escapeHtml(rColor)}88; box-shadow:0 0 0 1px ${escapeHtml(rColor)}55;">
@@ -1064,7 +1215,7 @@
           </span>
           <span class="picker-item__body">
             <span class="picker-item__name" style="color:${escapeHtml(rColor)}">${escapeHtml(name)}</span>
-            <span class="picker-item__sub">${escapeHtml(sub)}${sub && rank ? ' · ' : ''}${escapeHtml(rank)}</span>
+            <span class="picker-item__sub">${escapeHtml(sub)}</span>
           </span>
           <span class="picker-item__rank" style="color:${escapeHtml(rColor)}">${escapeHtml(shortRank(it.color))}</span>
         </button>`;
@@ -1107,8 +1258,66 @@
     return sign + fmtNoSign(min) + ' … ' + fmtNoSign(max) + unit;
   }
 
+  function renderBoostPickerDetail(item) {
+    if (!item) {
+      els.pickerDetail.innerHTML = '<div class="picker-detail-empty">Выберите усилитель слева</div>';
+      els.pickerSelectBtn.disabled = true;
+      return;
+    }
+    const rColor = rankColor(item.color);
+    const icon = boostIconUrl(item);
+    const cat = boostCategoryLabel(item);
+    const rank = item.color && item.color !== 'DEFAULT' ? rankLabel(item.color) : '';
+    const purpose = boostPurposeLabel(item);
+    const fav = state.buffFavorites.has(item.id);
+    const already = (state.boosts || []).some((b) => b.id === item.id);
+    const conflict = item.purposeKey
+      ? (state.boosts || []).find((b) => b.purposeKey === item.purposeKey && b.id !== item.id)
+      : null;
+    const metaRows = [];
+    if (item.durationText) {
+      metaRows.push(`<div class="buff-detail__meta-row"><span>Время действия</span><span>${escapeHtml(item.durationText)}</span></div>`);
+    }
+    if (purpose) {
+      metaRows.push(`<div class="buff-detail__meta-row"><span>Назначение</span><span>${escapeHtml(purpose)}</span></div>`);
+    }
+    const statRows = (item.stats || []).map((st) => {
+      const cls = st.isPositive ? 'is-pos' : 'is-neg';
+      return `<div class="picker-detail-stat"><span class="picker-detail-stat__label">${escapeHtml(buffStatLabel(st))}</span><span class="picker-detail-stat__value ${cls}">${escapeHtml(formatBuffStatValue(st))}</span></div>`;
+    });
+    const statsHtml = statRows.length
+      ? `<div class="picker-detail-stats">${statRows.join('')}</div>`
+      : '<div class="picker-detail-empty">Нет характеристик</div>';
+    els.pickerDetail.innerHTML = `
+      <div class="picker-detail buff-detail">
+        <div class="picker-detail__top">
+          <div class="picker-detail__icon" style="--rank-color:${escapeHtml(rColor)}; border-color:${escapeHtml(rColor)}99; background:${escapeHtml(rColor)}14;">
+            ${icon ? `<img src="${escapeHtml(icon)}" alt="" />` : '<span class="build-empty-icon">?</span>'}
+          </div>
+          <div class="picker-detail__meta">
+            <div class="picker-detail__name" style="color:${escapeHtml(rColor)}">${escapeHtml(item.name || item.id)}</div>
+            <div class="picker-detail__sub">${escapeHtml([cat, rank].filter(Boolean).join(' · ') || 'Без ранга')}</div>
+          </div>
+        </div>
+        ${metaRows.length ? `<div class="buff-detail__meta">${metaRows.join('')}</div>` : ''}
+        ${conflict ? `<div class="buff-conflict">Заменяет выбранное усиление: <strong>${escapeHtml(conflict.name)}</strong></div>` : ''}
+        ${already && !conflict ? '<div class="buff-conflict buff-conflict--info">Уже добавлено в сборку.</div>' : ''}
+        <div class="buff-detail__actions">
+          <button type="button" class="buff-fav-btn ${fav ? 'is-active' : ''}" data-boost-fav="${escapeHtml(item.id)}">${fav ? '★ В избранном' : '☆ В избранное'}</button>
+          ${already ? `<button type="button" class="buff-remove-btn" data-boost-unselect="${escapeHtml(item.id)}">Убрать из сборки</button>` : ''}
+        </div>
+        <div class="picker-detail__section-title">Характеристики</div>
+        ${statsHtml}
+      </div>`;
+    els.pickerSelectBtn.disabled = false;
+  }
+
   function renderPickerDetail(item) {
     if (!els.pickerDetail) return;
+    if (state.picker.kind === 'boost') {
+      renderBoostPickerDetail(item);
+      return;
+    }
     if (state.picker.kind !== 'artifact') {
       els.pickerDetail.innerHTML = '<div class="picker-detail-empty">Выберите предмет слева</div>';
       return;
@@ -1163,7 +1372,9 @@
     if (!item) return;
     state.picker.selectedId = id;
     renderPickerList();
-    if (kind === 'artifact') {
+    if (kind === 'boost') {
+      renderPickerDetail(item);
+    } else if (kind === 'artifact') {
       // show loading detail then fetch
       renderPickerDetail(item);
       try {
@@ -1219,10 +1430,12 @@
         renderContainer(); // update count
         renderTotals();
       } else if (kind === 'boost') {
-        if (!state.boosts.some(b => b.id === item.id && b.name === item.name)) {
-          state.boosts.push({ id: item.id, name: item.name, icon: item.icon, category: item.category });
+        if (item.purposeKey) {
+          state.boosts = (state.boosts || []).filter((b) => b.purposeKey !== item.purposeKey);
         }
+        if (!state.boosts.some((b) => b.id === item.id)) state.boosts.push(item);
         renderBoosts();
+        renderTotals();
       }
       saveState();
     } catch (err) {
@@ -1270,21 +1483,258 @@
   }
 
 
+  function renderBuffSlot(purposeKey, placeholderIcon, label, buff, isExtra) {
+    if (buff) {
+      const color = rankColor(buff.color);
+      const icon = boostIconUrl(buff);
+      const inner = icon
+        ? `<img src="${escapeHtml(icon)}" alt="" loading="lazy" draggable="false" />`
+        : `<svg class="buff-slot__icon" viewBox="0 0 36 36" aria-hidden="true"><use href="#${escapeHtml(placeholderIcon)}"></use></svg>`;
+      return `<div class="buff-slot-wrap" data-buff-wrap="${escapeHtml(buff.id)}">
+        <button type="button" class="buff-slot buff-slot--filled${isExtra ? ' buff-slot--extra' : ''}" data-boost-slot="${escapeHtml(purposeKey || '')}" data-buff-id="${escapeHtml(buff.id)}" style="--buff-color:${escapeHtml(color)}; background:${escapeHtml(color)}0d; border-color:${escapeHtml(color)}99;" aria-label="${escapeHtml(buff.name)} — ${escapeHtml(label)}">${inner}</button>
+      </div>`;
+    }
+    return `<div class="buff-slot-wrap">
+      <button type="button" class="buff-slot buff-slot--empty" data-boost-slot="${escapeHtml(purposeKey)}" data-boost-empty="1" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">
+        <svg class="buff-slot__icon" viewBox="0 0 36 36" aria-hidden="true"><use href="#${escapeHtml(placeholderIcon)}"></use></svg>
+      </button>
+    </div>`;
+  }
+
   function renderBoosts() {
     const list = state.boosts || [];
+    const enabled = state.boostsEnabled !== false;
     els.boostsCountBadge.textContent = String(list.length);
-    if (!list.length) {
-      els.boostsList.innerHTML = '<div class="build-empty-state">Бусты не выбраны.</div>';
+    if (els.boostBlock) els.boostBlock.classList.toggle('is-disabled', !enabled && list.length > 0);
+    if (els.boostToggleBtn) {
+      els.boostToggleBtn.classList.toggle('is-off', !enabled);
+      els.boostToggleBtn.title = enabled ? 'Отключить учёт усилений' : 'Включить учёт усилений';
+      els.boostToggleBtn.setAttribute('aria-label', els.boostToggleBtn.title);
+      els.boostToggleBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    }
+    if (els.boostClearBtn) els.boostClearBtn.disabled = list.length === 0;
+    const slotHtml = BOOST_PURPOSE_SLOTS.map((slot) => {
+      const buff = list.find((b) => b.purposeKey === slot.key) || null;
+      return renderBuffSlot(slot.key, slot.icon, slot.label, buff, false);
+    }).join('');
+    const extras = list.filter((b) => !BOOST_PURPOSE_SLOTS.some((s) => s.key === b.purposeKey));
+    const extrasHtml = extras.map((b) => renderBuffSlot(b.purposeKey || '', 'plus-fill', boostPurposeLabel(b) || b.name, b, true)).join('');
+    els.boostSlots.innerHTML = slotHtml + extrasHtml;
+    if (els.boostHint) {
+      els.boostHint.textContent = enabled
+        ? 'Нажмите на слот, чтобы выбрать или заменить усилитель. Характеристики усилителей прибавляются к итогам без учёта качества и заточки.'
+        : 'Учёт усилений отключён — выбранные усилители не влияют на итоги. Нажмите на значок глаза, чтобы включить их снова.';
+    }
+  }
+
+  function renderBuffTipContent(buff) {
+    const color = rankColor(buff.color);
+    const meta = [];
+    if (buff.durationText) meta.push(`<li><span>Время действия</span><span>${escapeHtml(buff.durationText)}</span></li>`);
+    const pl = boostPurposeLabel(buff);
+    if (pl) meta.push(`<li><span>Назначение</span><span>${escapeHtml(pl)}</span></li>`);
+    const stats = (buff.stats || []).map((st) => {
+      const c = st.isPositive ? '#53C353' : '#C15252';
+      return `<li class="buff-tip__stat" style="color:${c}"><span class="buff-tip__k">${escapeHtml(buffStatLabel(st))}</span><span class="buff-tip__v">${escapeHtml(formatBuffStatValue(st))}</span></li>`;
+    }).join('');
+    return `
+      <div class="buff-tip__head">
+        <span class="buff-tip__name" style="color:${escapeHtml(color)}">${escapeHtml(buff.name)}</span>
+        <span class="buff-tip__actions">
+          <button type="button" class="buff-tip__act" data-boost-replace="${escapeHtml(buff.purposeKey || '')}" data-buff-id="${escapeHtml(buff.id)}" title="Заменить" aria-label="Заменить усилитель">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/></svg>
+          </button>
+          <button type="button" class="buff-tip__act buff-tip__act--danger" data-boost-remove="${escapeHtml(buff.id)}" title="Убрать" aria-label="Убрать усилитель">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>
+          </button>
+        </span>
+      </div>
+      ${meta.length ? `<ul class="buff-tip__meta">${meta.join('')}</ul>` : ''}
+      ${stats ? `<ul class="buff-tip__stats">${stats}</ul>` : '<div class="buff-tip__nostats">Нет характеристик</div>'}`;
+  }
+
+  let buffTipHideTimer = null;
+  function positionBuffTip(wrap) {
+    const tip = els.buffTip;
+    if (!tip || !wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    tip.style.visibility = 'hidden';
+    tip.style.display = 'block';
+    const tw = tip.offsetWidth;
+    const th = tip.offsetHeight;
+    let left = rect.left;
+    if (left + tw > window.innerWidth - 8) left = window.innerWidth - 8 - tw;
+    if (left < 8) left = 8;
+    let top = rect.bottom + 8;
+    if (top + th > window.innerHeight - 8) top = Math.max(8, rect.top - th - 8);
+    tip.style.left = Math.round(left) + 'px';
+    tip.style.top = Math.round(top) + 'px';
+    tip.style.visibility = 'visible';
+  }
+  function showBuffTip(wrap) {
+    if (!wrap || !els.buffTip) return;
+    const id = wrap.getAttribute('data-buff-wrap');
+    const buff = (state.boosts || []).find((b) => b.id === id);
+    if (!buff) return;
+    if (buffTipHideTimer) { clearTimeout(buffTipHideTimer); buffTipHideTimer = null; }
+    els.buffTip.innerHTML = renderBuffTipContent(buff);
+    els.buffTip.classList.add('is-open');
+    els.buffTip.setAttribute('aria-hidden', 'false');
+    positionBuffTip(wrap);
+  }
+  function hideBuffTip(immediate) {
+    const tip = els.buffTip;
+    if (!tip) return;
+    const doHide = () => {
+      tip.classList.remove('is-open');
+      tip.style.display = 'none';
+      tip.setAttribute('aria-hidden', 'true');
+    };
+    if (buffTipHideTimer) { clearTimeout(buffTipHideTimer); buffTipHideTimer = null; }
+    if (immediate) doHide();
+    else buffTipHideTimer = setTimeout(doHide, 160);
+  }
+  function removeBoostById(id) {
+    const before = (state.boosts || []).length;
+    state.boosts = (state.boosts || []).filter((b) => b.id !== id);
+    if (state.boosts.length === before) return false;
+    renderBoosts();
+    renderTotals();
+    return true;
+  }
+
+  function syncModalBodyClass() {
+    const anyOpen = !!document.querySelector('.picker-modal.is-open');
+    document.body.classList.toggle('modal-open', anyOpen);
+  }
+
+  let confirmAction = null;
+  function openConfirm(opts) {
+    if (!els.confirmModal) return;
+    els.confirmTitle.textContent = opts.title || 'Подтверждение';
+    els.confirmBody.textContent = opts.body || '';
+    els.confirmOk.textContent = opts.confirmText || 'Подтвердить';
+    confirmAction = typeof opts.onConfirm === 'function' ? opts.onConfirm : null;
+    els.confirmModal.classList.add('is-open');
+    els.confirmModal.setAttribute('aria-hidden', 'false');
+    syncModalBodyClass();
+  }
+  function closeConfirm() {
+    if (!els.confirmModal) return;
+    els.confirmModal.classList.remove('is-open');
+    els.confirmModal.setAttribute('aria-hidden', 'true');
+    confirmAction = null;
+    syncModalBodyClass();
+  }
+
+  function loadBuffFavorites() {
+    try {
+      const raw = localStorage.getItem(BOOST_FAVORITES_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      state.buffFavorites = new Set(Array.isArray(arr) ? arr.map(String) : []);
+    } catch (_) {
+      state.buffFavorites = new Set();
+    }
+  }
+  function saveBuffFavorites() {
+    try {
+      localStorage.setItem(BOOST_FAVORITES_KEY, JSON.stringify(Array.from(state.buffFavorites)));
+    } catch (_) {}
+  }
+  function toggleBuffFavorite(id) {
+    if (state.buffFavorites.has(id)) state.buffFavorites.delete(id);
+    else state.buffFavorites.add(id);
+    saveBuffFavorites();
+    if (state.picker.kind === 'boost') {
+      const selected = getPickerItems().find((x) => x.id === state.picker.selectedId);
+      renderPickerFilters();
+      renderPickerList();
+      if (selected) renderBoostPickerDetail(selected);
+    }
+  }
+
+  function loadBoostPresets() {
+    try {
+      const raw = localStorage.getItem(BOOST_PRESETS_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      state.boostPresets = Array.isArray(arr)
+        ? arr.filter((p) => p && Array.isArray(p.ids)).map((p) => ({ id: String(p.id || Date.now() + Math.random()), name: String(p.name || 'Пресет'), ids: p.ids.map(String) }))
+        : [];
+    } catch (_) {
+      state.boostPresets = [];
+    }
+  }
+  function saveBoostPresets() {
+    try { localStorage.setItem(BOOST_PRESETS_KEY, JSON.stringify(state.boostPresets)); } catch (_) {}
+  }
+  function resolvePresetItems(preset) {
+    const byId = new Map((state.catalog.boosts || []).map((b) => [b.id, b]));
+    const seen = new Set();
+    const out = [];
+    for (const id of (preset && preset.ids) || []) {
+      const b = byId.get(id);
+      if (b && !seen.has(b.id)) { seen.add(b.id); out.push(b); }
+    }
+    return out;
+  }
+  function renderPresetsList() {
+    if (!els.presetsList) return;
+    if (els.presetsSave) els.presetsSave.disabled = !(state.boosts && state.boosts.length);
+    const presets = state.boostPresets || [];
+    if (!presets.length) {
+      els.presetsList.innerHTML = '<div class="build-empty-note">Пресетов пока нет. Выберите усилители в сборке и сохраните набор.</div>';
       return;
     }
-    els.boostsList.innerHTML = list.map((b, i) => {
-      return `
-      <div class="boost-chip" title="${escapeHtml(b.name)}">
-        <span class="boost-chip__icon">${b.icon ? `<img src="${escapeHtml(b.icon)}" alt="" loading="lazy" />` : ''}</span>
-        <span class="boost-chip__name">${escapeHtml(b.name)}</span>
-        <button type="button" class="boost-chip__remove" data-remove-boost="${i}" aria-label="Убрать">×</button>
+    els.presetsList.innerHTML = presets.map((preset) => {
+      const items = resolvePresetItems(preset);
+      const agg = new Map();
+      for (const b of items) {
+        for (const st of (b.stats || [])) {
+          const prev = agg.get(st.key) || { key: st.key, label: buffStatLabel(st), isPercent: !!st.isPercent, value: 0 };
+          prev.value += Number(st.value) || 0;
+          prev.isPercent = prev.isPercent || !!st.isPercent;
+          agg.set(st.key, { ...prev });
+        }
+      }
+      const statRows = Array.from(agg.values()).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+      const statsHtml = statRows.length
+        ? statRows.slice(0, 6).map((st) => {
+          const pos = CAN_BE_POSITIVE_AND_NEGATIVE_STAT_KEYS.has(st.key) ? st.value <= 0 : st.value >= 0;
+          const sign = st.value > 0 ? '+' : '';
+          return `<span class="boost-preset__stat" style="color:${pos ? '#7fd79a' : '#ff8f8f'}">${escapeHtml(st.label)} ${escapeHtml(sign + formatNum(st.value, 2) + (st.isPercent ? '%' : ''))}</span>`;
+        }).join('') + (statRows.length > 6 ? `<span class="boost-preset__more">+ ещё ${statRows.length - 6}</span>` : '')
+        : '<span class="boost-preset__more">Без характеристик</span>';
+      const icons = items.map((b) => {
+        const c = rankColor(b.color);
+        const icon = boostIconUrl(b);
+        return `<span class="boost-preset__icon" style="border-color:${escapeHtml(c)}99; background:${escapeHtml(c)}14;">${icon ? `<img src="${escapeHtml(icon)}" alt="" loading="lazy" />` : ''}</span>`;
+      }).join('');
+      return `<div class="boost-preset" data-preset-id="${escapeHtml(preset.id)}">
+        <div class="boost-preset__head">
+          <span class="boost-preset__name">${escapeHtml(preset.name)}</span>
+          <span class="boost-preset__actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-preset-apply="${escapeHtml(preset.id)}" ${items.length ? '' : 'disabled'}>Применить</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-preset-delete="${escapeHtml(preset.id)}">Удалить</button>
+          </span>
+        </div>
+        <div class="boost-preset__icons">${icons || '<span class="boost-preset__more">Пустой набор</span>'}</div>
+        <div class="boost-preset__stats">${statsHtml}</div>
       </div>`;
     }).join('');
+  }
+  function openPresetsModal() {
+    if (!els.presetsModal) return;
+    if (els.presetsName) els.presetsName.value = '';
+    renderPresetsList();
+    els.presetsModal.classList.add('is-open');
+    els.presetsModal.setAttribute('aria-hidden', 'false');
+    syncModalBodyClass();
+  }
+  function closePresetsModal() {
+    if (!els.presetsModal) return;
+    els.presetsModal.classList.remove('is-open');
+    els.presetsModal.setAttribute('aria-hidden', 'true');
+    syncModalBodyClass();
   }
 
   // ---------- Events ----------
@@ -1320,25 +1770,163 @@
       renderBoosts();
     });
 
-    els.boostCats.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-boost-cat]');
-      if (!btn) return;
-      const cat = btn.getAttribute('data-boost-cat') || 'all';
-      els.boostCats.querySelectorAll('.boost-cat-btn').forEach(b => b.classList.toggle('is-active', b === btn));
-      openPicker('boost', null, cat);
-    });
-    els.boostClearBtn.addEventListener('click', () => { state.boosts = []; renderBoosts(); });
-    els.boostsList.addEventListener('click', (e) => {
-      const rm = e.target.closest('[data-remove-boost]');
-      if (!rm) return;
-      const idx = Number(rm.getAttribute('data-remove-boost'));
-      state.boosts.splice(idx, 1);
+    if (els.boostAddBtn) els.boostAddBtn.addEventListener('click', () => openPicker('boost', ''));
+    if (els.boostToggleBtn) els.boostToggleBtn.addEventListener('click', () => {
+      state.boostsEnabled = state.boostsEnabled === false;
       renderBoosts();
+      renderTotals();
     });
+    if (els.boostPresetsBtn) els.boostPresetsBtn.addEventListener('click', openPresetsModal);
+    if (els.boostClearBtn) els.boostClearBtn.addEventListener('click', () => {
+      if (!state.boosts || !state.boosts.length) return;
+      openConfirm({
+        title: 'Очистить усиления?',
+        body: 'Все выбранные усилители будут убраны из сборки. Это действие нельзя отменить.',
+        confirmText: 'Очистить',
+        onConfirm: () => { state.boosts = []; renderBoosts(); renderTotals(); },
+      });
+    });
+    if (els.boostSlots) {
+      els.boostSlots.addEventListener('click', (e) => {
+        const slot = e.target.closest('.buff-slot');
+        if (!slot) return;
+        hideBuffTip(true);
+        if (slot.classList.contains('buff-slot--filled')) {
+          const buff = (state.boosts || []).find((b) => b.id === slot.getAttribute('data-buff-id'));
+          openPicker('boost', buff && buff.purposeKey ? buff.purposeKey : '');
+        } else {
+          openPicker('boost', slot.getAttribute('data-boost-slot') || '');
+        }
+      });
+      els.boostSlots.addEventListener('mouseover', (e) => {
+        const wrap = e.target.closest('.buff-slot-wrap[data-buff-wrap]');
+        if (wrap) showBuffTip(wrap);
+      });
+      els.boostSlots.addEventListener('mouseout', (e) => {
+        const wrap = e.target.closest('.buff-slot-wrap[data-buff-wrap]');
+        if (!wrap) return;
+        const to = e.relatedTarget;
+        if (to && (wrap.contains(to) || (els.buffTip && els.buffTip.contains(to)))) return;
+        hideBuffTip(false);
+      });
+      els.boostSlots.addEventListener('focusin', (e) => {
+        const wrap = e.target.closest('.buff-slot-wrap[data-buff-wrap]');
+        if (wrap) showBuffTip(wrap);
+      });
+      els.boostSlots.addEventListener('focusout', (e) => {
+        const wrap = e.target.closest('.buff-slot-wrap[data-buff-wrap]');
+        if (wrap) hideBuffTip(false);
+      });
+    }
+    if (els.buffTip) {
+      els.buffTip.addEventListener('mouseenter', () => {
+        if (buffTipHideTimer) { clearTimeout(buffTipHideTimer); buffTipHideTimer = null; }
+      });
+      els.buffTip.addEventListener('mouseleave', () => hideBuffTip(false));
+      els.buffTip.addEventListener('click', (e) => {
+        const rm = e.target.closest('[data-boost-remove]');
+        if (rm) {
+          removeBoostById(rm.getAttribute('data-boost-remove'));
+          hideBuffTip(true);
+          return;
+        }
+        const rep = e.target.closest('[data-boost-replace]');
+        if (rep) {
+          const bid = rep.getAttribute('data-buff-id');
+          const buff = (state.boosts || []).find((b) => b.id === bid);
+          hideBuffTip(true);
+          openPicker('boost', buff && buff.purposeKey ? buff.purposeKey : '');
+        }
+      });
+    }
+    window.addEventListener('resize', () => hideBuffTip(true));
+    window.addEventListener('scroll', () => hideBuffTip(true), true);
+
+    if (els.confirmModal) {
+      els.confirmModal.addEventListener('click', (e) => {
+        if (e.target.closest('[data-confirm-cancel]')) closeConfirm();
+      });
+      if (els.confirmCancel) els.confirmCancel.addEventListener('click', closeConfirm);
+      if (els.confirmClose) els.confirmClose.addEventListener('click', closeConfirm);
+      if (els.confirmOk) els.confirmOk.addEventListener('click', () => {
+        const action = confirmAction;
+        closeConfirm();
+        if (action) action();
+      });
+    }
+
+    if (els.presetsModal) {
+      els.presetsModal.addEventListener('click', (e) => {
+        if (e.target.closest('[data-presets-close]')) closePresetsModal();
+      });
+      if (els.presetsClose) els.presetsClose.addEventListener('click', closePresetsModal);
+      if (els.presetsSave) els.presetsSave.addEventListener('click', () => {
+        const ids = (state.boosts || []).map((b) => b.id);
+        if (!ids.length) return;
+        const name = ((els.presetsName && els.presetsName.value) || '').trim() || ('Пресет ' + (state.boostPresets.length + 1));
+        state.boostPresets.unshift({
+          id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          name: name.slice(0, 60),
+          ids,
+        });
+        saveBoostPresets();
+        if (els.presetsName) els.presetsName.value = '';
+        renderPresetsList();
+      });
+      if (els.presetsName) els.presetsName.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && els.presetsSave) els.presetsSave.click();
+      });
+      if (els.presetsList) els.presetsList.addEventListener('click', (e) => {
+        const applyBtn = e.target.closest('[data-preset-apply]');
+        if (applyBtn) {
+          const preset = state.boostPresets.find((p) => p.id === applyBtn.getAttribute('data-preset-apply'));
+          if (preset) {
+            state.boosts = resolvePresetItems(preset);
+            renderBoosts();
+            renderTotals();
+            closePresetsModal();
+          }
+          return;
+        }
+        const delBtn = e.target.closest('[data-preset-delete]');
+        if (delBtn) {
+          const id = delBtn.getAttribute('data-preset-delete');
+          state.boostPresets = state.boostPresets.filter((p) => p.id !== id);
+          saveBoostPresets();
+          renderPresetsList();
+        }
+      });
+    }
 
     els.pickerClose.addEventListener('click', closePicker);
     els.pickerModal.addEventListener('click', (e) => {
-      if (e.target && e.target.closest('[data-picker-close]')) closePicker();
+      if (e.target && e.target.closest('[data-picker-close]')) { closePicker(); return; }
+      const favBtn = e.target.closest('[data-boost-fav]');
+      if (favBtn) {
+        toggleBuffFavorite(favBtn.getAttribute('data-boost-fav'));
+        return;
+      }
+      const unselectBtn = e.target.closest('[data-boost-unselect]');
+      if (unselectBtn) {
+        removeBoostById(unselectBtn.getAttribute('data-boost-unselect'));
+        const selected = getPickerItems().find((x) => x.id === state.picker.selectedId);
+        renderPickerFilters();
+        renderPickerList();
+        if (selected) renderBoostPickerDetail(selected);
+        return;
+      }
+      const resetBtn = e.target.closest('[data-boost-reset]');
+      if (resetBtn) {
+        state.picker.boostStat = '';
+        state.picker.boostPurpose = '';
+        state.picker.filter = 'all';
+        if (els.pickerSearch) els.pickerSearch.value = '';
+        if (els.pickerBoostStat) els.pickerBoostStat.value = '';
+        if (els.pickerBoostPurpose) els.pickerBoostPurpose.value = '';
+        renderPickerFilters();
+        renderPickerList();
+        return;
+      }
       const filterBtn = e.target.closest('[data-filter]');
       if (filterBtn) {
         state.picker.filter = filterBtn.getAttribute('data-filter') || 'all';
@@ -1349,21 +1937,34 @@
       const pickBtn = e.target.closest('[data-pick-id]');
       if (pickBtn) {
         const id = pickBtn.getAttribute('data-pick-id');
-        if (state.picker.kind === 'artifact') {
+        if (state.picker.kind === 'artifact' || state.picker.kind === 'boost') {
           selectPickerItem(id);
         } else {
           pickItem(id);
         }
       }
     });
+    if (els.pickerBoostStat) els.pickerBoostStat.addEventListener('change', () => {
+      state.picker.boostStat = els.pickerBoostStat.value || '';
+      renderPickerFilters();
+      renderPickerList();
+    });
+    if (els.pickerBoostPurpose) els.pickerBoostPurpose.addEventListener('change', () => {
+      state.picker.boostPurpose = els.pickerBoostPurpose.value || '';
+      renderPickerFilters();
+      renderPickerList();
+    });
     els.pickerSearch.addEventListener('input', renderPickerList);
     els.pickerSelectBtn.addEventListener('click', () => {
-      if (state.picker.kind === 'artifact' && state.picker.selectedId) {
+      if ((state.picker.kind === 'artifact' || state.picker.kind === 'boost') && state.picker.selectedId) {
         pickItem(state.picker.selectedId);
       }
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && els.pickerModal.classList.contains('is-open')) closePicker();
+      if (e.key !== 'Escape') return;
+      if (els.confirmModal && els.confirmModal.classList.contains('is-open')) { closeConfirm(); return; }
+      if (els.presetsModal && els.presetsModal.classList.contains('is-open')) { closePresetsModal(); return; }
+      if (els.pickerModal.classList.contains('is-open')) closePicker();
     });
 
     els.artifactSlots.addEventListener('click', (e) => {
@@ -1544,7 +2145,8 @@
           item: s.item, detail: s.detail, variantDetail: s.variantDetail, level: s.level, quality: s.quality,
           extraKeys: Array.isArray(s.extraKeys) ? s.extraKeys : null,
         }) : null),
-        boosts: Array.isArray(state.boosts) ? state.boosts : [],
+        boosts: (state.boosts || []).map((b) => b.id),
+        boostsEnabled: state.boostsEnabled !== false,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch (e) {
@@ -1597,9 +2199,42 @@
         }
       }));
 
-      state.boosts = Array.isArray(data.boosts) ? data.boosts.filter(b => b && b.name).map(b => ({
-        id: b.id || b.name, name: b.name, icon: b.icon || '', category: b.category || '', color: b.color || 'DEFAULT', purposes: Array.isArray(b.purposes) ? b.purposes : []
-      })) : [];
+      const boostCatalog = state.catalog.boosts || [];
+      const boostById = new Map(boostCatalog.map((b) => [b.id, b]));
+      const boostByName = new Map(boostCatalog.map((b) => [b.name, b]));
+      const rawBoosts = Array.isArray(data.boosts) ? data.boosts : [];
+      const restoredBoosts = [];
+      const seenBoostIds = new Set();
+      for (const entry of rawBoosts) {
+        if (entry == null) continue;
+        const entryId = typeof entry === 'string' ? entry : (entry.id || '');
+        let found = entryId ? boostById.get(String(entryId)) : null;
+        if (!found && typeof entry === 'object' && entry.name) {
+          found = boostByName.get(entry.name) || {
+            id: String(entry.id || entry.name),
+            name: entry.name,
+            icon: entry.icon || '',
+            category: entry.category || '',
+            color: entry.color || 'DEFAULT',
+            purposeKey: '',
+            purposeLabel: '',
+            durationText: '',
+            stats: Array.isArray(entry.stats) ? entry.stats : [],
+          };
+        }
+        if (found && !seenBoostIds.has(found.id)) {
+          seenBoostIds.add(found.id);
+          restoredBoosts.push(found);
+        }
+      }
+      const seenPurposes = new Set();
+      state.boosts = restoredBoosts.filter((b) => {
+        if (!b.purposeKey) return true;
+        if (seenPurposes.has(b.purposeKey)) return false;
+        seenPurposes.add(b.purposeKey);
+        return true;
+      });
+      state.boostsEnabled = data.boostsEnabled !== false;
 
       return true;
     } catch (e) {
@@ -1609,6 +2244,8 @@
   }
 
   async function init() {
+    loadBuffFavorites();
+    loadBoostPresets();
     bindEvents();
     renderContainer();
     renderArmor();
