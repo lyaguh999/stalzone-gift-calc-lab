@@ -631,7 +631,10 @@
         const breakdown = document.createElement("span");
         breakdown.className = "market-row-meta market-row-variants";
         breakdown.textContent = variants
-          .map((v) => `${v.name}: ${Number.isFinite(v.price) ? formatPrice(v.price) : "нет данных"}`)
+          .map((v) => {
+            const shortName = String(v.name || "").replace(/\s+подарок$/i, "");
+            return `${shortName}: ${Number.isFinite(v.price) ? formatPrice(v.price) : "нет данных"}`;
+          })
           .join(" • ");
         info.appendChild(breakdown);
       }
