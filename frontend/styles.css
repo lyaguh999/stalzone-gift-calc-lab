@@ -2537,7 +2537,7 @@ body.page-builds .builds-top-pair .build-empty-silhouette { width: 28px; height:
 
 /* Negative-effect warnings in the totals panel (mirrors stalzone.wiki result alerts) */
 .build-damage-alerts {
-  margin: 8px 0 0;
+  margin: 8px 0 12px;
   padding: 4px 8px;
   list-style: disc inside;
   border-radius: 6px;
