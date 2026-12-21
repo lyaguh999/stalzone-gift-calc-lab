@@ -140,7 +140,7 @@ body {
 .top-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 22px;
+  gap: 16px;
   align-items: stretch;
 }
 
@@ -386,7 +386,7 @@ kbd {
 .main-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 22px;
+  gap: 16px;
   align-items: start;
 }
 
@@ -1289,8 +1289,8 @@ select:focus {
     flex: 1 1 auto;
     min-height: 0;
     height: auto;
-    padding: 10px 20px 8px;
-    gap: 8px;
+    padding: 12px 20px 10px;
+    gap: 12px;
     overflow: visible;
     transition: padding-left 0.2s ease;
   }
@@ -1308,7 +1308,7 @@ select:focus {
   /* Top row: compact header and banner (equal height, 50/50) */
   .top-row {
     flex: 0 0 auto;
-    gap: 22px;
+    gap: 12px;
   }
 
   .hero-header {
@@ -1372,7 +1372,7 @@ select:focus {
   .main-grid {
     flex: 1 1 auto;
     min-height: 0;
-    gap: 8px 22px;
+    gap: 12px;
     align-items: stretch;
   }
 
