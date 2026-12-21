@@ -150,13 +150,26 @@ body {
   pointer-events: none;
 }
 
+/* Верхний ряд: баннер и заголовок в одну линию, пополам */
+.top-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  align-items: stretch;
+}
+
+.top-row > * {
+  min-width: 0;
+  height: 100%;
+}
+
 /* Верхний баннер в стиле YouTube */
 .yt-banner {
   position: relative;
   display: flex;
   align-items: flex-end;
   width: 100%;
-  height: clamp(145px, 21vw, 225px);
+  min-height: 190px;
   text-decoration: none;
   color: var(--text-main);
   transition: transform 0.16s ease, border-color 0.18s ease, box-shadow 0.18s ease;
@@ -243,12 +256,17 @@ body {
 
 /* Header */
 .hero-header {
-  padding: 24px 26px;
+  padding: 22px 24px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
+  align-content: center;
+  gap: 14px 18px;
+}
+
+.top-row .backend-status-box {
+  margin-left: auto;
 }
 
 .hero-badge {
@@ -873,6 +891,14 @@ select:focus {
 }
 
 @media (max-width: 920px) {
+  .top-row {
+    grid-template-columns: 1fr;
+  }
+
+  .top-row .backend-status-box {
+    margin-left: 0;
+  }
+
   .main-grid {
     grid-template-columns: 1fr;
   }

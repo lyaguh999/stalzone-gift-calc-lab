@@ -17,58 +17,61 @@
   <canvas id="snow-canvas" aria-hidden="true"></canvas>
 
   <div class="app-shell">
-    <!-- Верхний баннер в стиле YouTube -->
-    <a
-      href="https://discord.gg/bTBgtCKQAp"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="yt-banner snow-capped"
-      aria-label="Клан BOOFAHOLICS — перейти в Discord"
-    >
-      <div class="snow-cap" aria-hidden="true"></div>
-      <div class="yt-banner-media">
-        <img src="boofaholics-banner.jpg" alt="Клан BOOFAHOLICS" />
-        <div class="yt-banner-overlay" aria-hidden="true"></div>
-      </div>
-      <div class="yt-banner-content">
-        <span class="yt-banner-tag">DISCORD • STALZONE</span>
-        <p class="yt-banner-title">
-          Сайт создан при поддержке клана <strong>BOOFAHOLICS</strong>. Вступайте в клан!
-        </p>
-      </div>
-    </a>
-
-    <header class="hero-header snow-capped">
-      <div class="snow-cap" aria-hidden="true"></div>
-      <div class="hero-content">
-        <div class="hero-badge">Stalzone • Ивент «Ёлочка»</div>
-        <h1>Калькулятор подарков</h1>
-        <p class="hero-subtitle">
-          Вставьте скриншот инвентаря через <kbd>Ctrl</kbd>+<kbd>V</kbd> или перетащите файл —
-          OCR подсчитает подарки и сверит вес (1 шт. = 200 г).
-        </p>
-      </div>
-      <div class="backend-status-box">
-        <div id="backend-pill" class="status-pill status-checking">
-          <span class="status-dot"></span>
-          <span id="backend-status-text">Проверка OCR-движка…</span>
+    <!-- Верхний ряд: баннер клана и заголовок калькулятора (пополам) -->
+    <div class="top-row">
+      <!-- Верхний баннер в стиле YouTube -->
+      <a
+        href="https://discord.gg/bTBgtCKQAp"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="yt-banner snow-capped"
+        aria-label="Клан BOOFAHOLICS — перейти в Discord"
+      >
+        <div class="snow-cap" aria-hidden="true"></div>
+        <div class="yt-banner-media">
+          <img src="boofaholics-banner.jpg" alt="Клан BOOFAHOLICS" />
+          <div class="yt-banner-overlay" aria-hidden="true"></div>
         </div>
-        <details class="api-settings">
-          <summary>Настройка сервера</summary>
-          <div class="api-settings-body">
-            <label for="api-base-input">Адрес бэкенда</label>
-            <div class="api-input-row">
-              <input id="api-base-input" type="url" placeholder="http://127.0.0.1:8000" />
-              <button id="api-save-btn" type="button" class="btn btn-secondary btn-sm">Проверить</button>
-            </div>
-            <p class="api-hint">
-              По умолчанию распознавание работает прямо в браузере у всех пользователей без сервера.
-              При желании можно подключить локальный <code>start.bat</code> (<code>http://127.0.0.1:8000</code>).
-            </p>
+        <div class="yt-banner-content">
+          <span class="yt-banner-tag">DISCORD • STALZONE</span>
+          <p class="yt-banner-title">
+            Сайт создан при поддержке клана <strong>BOOFAHOLICS</strong>. Вступайте в клан!
+          </p>
+        </div>
+      </a>
+
+      <header class="hero-header snow-capped">
+        <div class="snow-cap" aria-hidden="true"></div>
+        <div class="hero-content">
+          <div class="hero-badge">Stalzone • Ивент «Ёлочка»</div>
+          <h1>Калькулятор подарков</h1>
+          <p class="hero-subtitle">
+            Вставьте скриншот инвентаря через <kbd>Ctrl</kbd>+<kbd>V</kbd> или перетащите файл —
+            OCR подсчитает подарки и сверит вес (1 шт. = 200 г).
+          </p>
+        </div>
+        <div class="backend-status-box">
+          <div id="backend-pill" class="status-pill status-checking">
+            <span class="status-dot"></span>
+            <span id="backend-status-text">Проверка OCR-движка…</span>
           </div>
-        </details>
-      </div>
-    </header>
+          <details class="api-settings">
+            <summary>Настройка сервера</summary>
+            <div class="api-settings-body">
+              <label for="api-base-input">Адрес бэкенда</label>
+              <div class="api-input-row">
+                <input id="api-base-input" type="url" placeholder="http://127.0.0.1:8000" />
+                <button id="api-save-btn" type="button" class="btn btn-secondary btn-sm">Проверить</button>
+              </div>
+              <p class="api-hint">
+                По умолчанию распознавание работает прямо в браузере у всех пользователей без сервера.
+                При желании можно подключить локальный <code>start.bat</code> (<code>http://127.0.0.1:8000</code>).
+              </p>
+            </div>
+          </details>
+        </div>
+      </header>
+    </div>
 
     <main class="main-grid">
       <!-- Левая колонка: Скриншот и Распознанные слоты -->
