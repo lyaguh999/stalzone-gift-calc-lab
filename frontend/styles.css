@@ -1734,7 +1734,7 @@ select:focus {
 }
 
 /* ===== BUILDS PAGE ===== */
-.builds-shell { max-width: 1360px; }
+.builds-shell { max-width: 1220px; }
 .builds-hero { min-height: 0; }
 .builds-hero-actions { margin-left: auto; display: flex; align-items: flex-start; }
 .builds-summary-banner {
@@ -2092,9 +2092,14 @@ body.modal-open { overflow: hidden; }
 /* Compact tweaks */
 .builds-shell { gap: 10px; }
 @media (min-width: 921px) {
-  body.page-builds .app-shell.builds-shell { gap: 8px; padding-top: 12px; padding-bottom: 12px; min-height: auto; }
-  body.page-builds .builds-top-row { gap: 8px; align-items: stretch; }
-  body.page-builds .site-footer { margin-top: 0; padding: 6px 4px 0; font-size: 0.72rem; }
+  body.page-builds .app-shell.builds-shell { gap: 16px; padding-top: 20px; padding-bottom: 24px; min-height: auto; }
+  body.page-builds .builds-top-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 16px;
+  align-items: stretch;
+}
+  body.page-builds .site-footer { margin-top: 0; padding: 6px 4px 0; font-size: 0.76rem; }
   body.page-builds .builds-hero { min-height: 0; }
   body.page-builds .builds-hero .hero-content { padding: 10px 14px; gap: 8px; align-items: center; }
   body.page-builds .builds-hero .hero-content h1 { font-size: 1.25rem; margin-bottom: 2px; }
@@ -2108,14 +2113,14 @@ body.modal-open { overflow: hidden; }
   body.page-builds .builds-summary-item__value { font-size: 0.98rem; margin-top: 4px; }
 
   /* layout: separate small blocks, no clipping */
-  body.page-builds .builds-layout { gap: 10px; align-items: start; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); }
-  body.page-builds .builds-left { gap: 8px; display: flex; flex-direction: column; align-items: stretch; }
+  body.page-builds .builds-layout { gap: 16px; align-items: start; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); }
+  body.page-builds .builds-left { gap: 12px; display: flex; flex-direction: column; align-items: stretch; }
   body.page-builds .builds-right { position: static; min-width: 0; }
 
-  body.page-builds .build-block { padding: 8px 10px; overflow: visible; }
-  body.page-builds .build-block__head { margin-bottom: 6px; gap: 8px; }
-  body.page-builds .build-block__title { font-size: 0.9rem; }
-  body.page-builds .build-block__sub { font-size: 0.64rem; margin-top: 2px; }
+  body.page-builds .build-block { padding: 12px; overflow: visible; }
+  body.page-builds .build-block__head { margin-bottom: 10px; gap: 10px; }
+  body.page-builds .build-block__title { font-size: 0.96rem; }
+  body.page-builds .build-block__sub { font-size: 0.72rem; margin-top: 4px; }
   body.page-builds .build-item-stats { max-height: none; overflow: visible; gap: 2px 10px; }
   body.page-builds .build-kv { padding: 1px 0; gap: 6px; }
   body.page-builds .build-kv__k { font-size: 0.68rem; line-height: 1.2; white-space: normal; overflow: visible; text-overflow: unset; }
