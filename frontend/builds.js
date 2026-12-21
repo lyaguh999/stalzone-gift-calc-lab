@@ -486,11 +486,11 @@
           </select>
           <div class="sharpen-controls sharpen-controls--compact">
             <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="-1" aria-label="Уменьшить заточку">−</button>
-            <input class="sharpen-input sharpen-input--compact" type="number" min="0" max="15" value="${level}" data-action="art-level-input" data-index="${index}" inputmode="numeric" />
+            <span class="sharpen-level">+${level}</span>
             <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="1" aria-label="Увеличить заточку">+</button>
           </div>
+          <button class="artifact-row__remove" type="button" data-action="remove-artifact" data-index="${index}" aria-label="Убрать артефакт">×</button>
         </div>
-        <button class="artifact-row__remove" type="button" data-action="remove-artifact" data-index="${index}" aria-label="Убрать артефакт">×</button>
       </div>`;
   }
 
