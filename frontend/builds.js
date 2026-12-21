@@ -3,6 +3,7 @@
 
   const DB_BASE = 'https://lunar-zone.ru/database/STALCRAFT/ru';
   const CATALOG_URL = 'data/builds-catalog.json';
+  const ARTIFACT_STATS_URL = 'data/artifacts-stats.json';
 
   const RANK_LABELS = {
     DEFAULT: 'Без ранга',
@@ -50,11 +51,13 @@
 
   const state = {
     catalog: { containers: [], armor: [], artifacts: [], boosts: [] },
+    artifactStats: {},    // compact stat ranges keyed by artifact id (exbo_id)
     container: null,      // { item, detail }
     armor: null,          // { item, detail, level }
     artifacts: [],        // [{ item, detail, level, quality }]
     boosts: [],           // [{ id, name, icon, category }]
     picker: { kind: null, slotIndex: null, filter: 'all', selectedId: null },
+    openExtras: {},
     _ready: false,
   };
 
@@ -86,6 +89,7 @@
     armorQuickLevels: $('armor-quick-levels'),
     totalsArmor: $('totals-armor'),
     totalsContainer: $('totals-container'),
+    totalsSummary: $('totals-summary'),
     totalsArtifacts: $('totals-artifacts'),
     summaryContainer: $('summary-container'),
     summaryArmor: $('summary-armor'),
@@ -269,68 +273,346 @@
     return out;
   }
 
-  function calcArtifactPrimaryDisplay(stat, level, quality) {
-    // Variant JSON already contains level-scaled ranges when fetched for level>0.
-    // Quality interpolation for buffs: value = max(min,maxRange) * (quality/100) when using base positive? 
-    // But easier: show the range from detail (already level-specific if variant loaded), and a computed value at quality.
-    // Lunar: for positive buff stats, value = lerped * (quality/100)? Wait, re-check:
-    // For buff (l true): takes max of scaled min/max in terms of magnitude, multiplies by quality/100.
-    // For debuff: interpolates between min/max based on quality within rarity.
-    // We'll show range as given and also computed "at 100%" value.
-    const q = clamp(Number(quality) || 100, 1, 200);
-    // If we have a level-specific variant detail, ranges already include level scaling.
-    // Compute display: for simplicity show range and the "max at quality" for positives, min at quality for negatives.
-    return { ...stat, quality: q };
-  }
+  // ---------- Calculation engine (stalzone.wiki / STALCRAFT rules) ----------
+  const ART_STAT_PREFIX = 'stalker.artefact_properties.factor.';
+  const ART_STAT_INFO = {
+    health_bonus: { label: 'Живучесть', pct: true },
+    speed_modifier: { label: 'Скорость передвижения', pct: true },
+    sprint_speed_modifier: { label: 'Скорость бега', pct: true },
+    thermal_accumulation: { label: 'Температура', pct: false },
+    frost_accumulation: { label: 'Холод', pct: false },
+    combustion_accumulation: { label: 'Горение', pct: false },
+    explosion_dmg_factor: { label: 'Защита от взрыва', pct: false },
+    stamina_bonus: { label: 'Выносливость', pct: true },
+    max_weight_bonus: { label: 'Переносимый вес', pct: false },
+    biological_accumulation: { label: 'Биологическое заражение', pct: false },
+    psycho_accumulation: { label: 'Пси-излучение', pct: false },
+    reaction_to_electroshock: { label: 'Реакция на электричество', pct: true },
+    bullet_dmg_factor: { label: 'Пулестойкость', pct: false },
+    tear_dmg_factor: { label: 'Защита от разрыва', pct: false },
+    artefakt_heal: { label: 'Периодическое лечение', pct: true },
+    radiation_accumulation: { label: 'Радиация', pct: false },
+    recoil_bonus: { label: 'Отдача', pct: true },
+    stamina_regeneration_bonus: { label: 'Восстановление выносливости', pct: true },
+    burn_dmg_factor: { label: 'Защита от огня', pct: false },
+    bleeding_protection: { label: 'Защита от кровотечения', pct: true },
+    reaction_to_tear: { label: 'Реакция на разрыв', pct: true },
+    regeneration_bonus: { label: 'Регенерация здоровья', pct: true },
+    bleeding_accumulation: { label: 'Кровотечение', pct: false },
+    electra_dmg_factor: { label: 'Электрозащита', pct: true },
+    heal_efficiency: { label: 'Эффективность лечения', pct: true },
+    biological_protection: { label: 'Защита от биозаражения', pct: false },
+    reaction_to_chemical_burn: { label: 'Реакция на хим. ожог', pct: true },
+    chemical_burn_dmg_factor: { label: 'Химзащита', pct: false },
+    reaction_to_burn: { label: 'Реакция на ожог', pct: true },
+    stopping_protection: { label: 'Стойкость', pct: true },
+    radiation_protection: { label: 'Защита от радиации', pct: false },
+    thermal_protection: { label: 'Защита от температуры', pct: false },
+    psycho_protection: { label: 'Защита от пси-излучения', pct: false },
+    wiggle_bonus: { label: 'Покачивание', pct: true },
+    fall_protection: { label: 'Снижение урона от падения', pct: true },
+    'stalker.tooltip.item.lifesaver_sniper.info.trigger_damage': { label: 'Срабатывает при', pct: false },
+    'stalker.tooltip.item.lifesaver_sniper.info.blocking_damage': { label: 'Снижает урон на', pct: false },
+    'stalker.tooltip.item.lifesaver.info.recharge': { label: 'Перезарядка', pct: false },
+    'stalker.tooltip.item.lifesaver.info.cost': { label: 'Заряда за активацию', pct: true },
+  };
+  const ACCUMULATION_STAT_KEYS = new Set([
+    'radiation_accumulation', 'biological_accumulation', 'psycho_accumulation',
+    'thermal_accumulation', 'frost_accumulation',
+  ]);
+  const PROTECTED_BY_CONTAINER_STAT_KEYS = new Set([
+    'radiation_accumulation', 'biological_accumulation', 'psycho_accumulation', 'thermal_accumulation',
+  ]);
+  const CAN_BE_POSITIVE_AND_NEGATIVE_STAT_KEYS = new Set([
+    'radiation_accumulation', 'biological_accumulation', 'psycho_accumulation', 'bleeding_accumulation',
+    'thermal_accumulation', 'frost_accumulation', 'combustion_accumulation', 'recoil_bonus', 'wiggle_bonus',
+  ]);
+  const ARTIFACT_TOTAL_ORDER = [
+    'health_bonus', 'heal_efficiency', 'regeneration_bonus', 'artefakt_heal', 'bleeding_accumulation',
+    'speed_modifier', 'sprint_speed_modifier', 'stamina_bonus', 'stamina_regeneration_bonus', 'max_weight_bonus',
+    'bullet_dmg_factor', 'tear_dmg_factor', 'stopping_protection', 'explosion_dmg_factor', 'burn_dmg_factor',
+    'chemical_burn_dmg_factor', 'electra_dmg_factor', 'radiation_protection_short', 'radiation_protection',
+    'thermal_protection', 'biological_protection', 'psycho_protection', 'frost_protection', 'bleeding_protection',
+    'reaction_to_burn', 'reaction_to_electroshock', 'reaction_to_chemical_burn', 'reaction_to_tear',
+    'recoil_bonus', 'wiggle_bonus',
+    'psycho_accumulation', 'thermal_accumulation', 'radiation_accumulation', 'frost_accumulation',
+    'biological_accumulation', 'combustion_accumulation',
+  ];
 
-  function artifactComputedValue(stat, quality) {
-    // stat: {min,max} where these are already level-adjusted (from variant) OR base.
-    // We need to mimic lunar logic roughly.
-    const q = clamp(Number(quality) || 100, 1, 200);
-    const min = Number(stat.min);
-    const max = Number(stat.max);
-    if (!Number.isFinite(min) || !Number.isFinite(max)) return null;
-    // Determine if positive buff by color or by values
-    const color = (stat.color || '').toUpperCase().replace('#', '');
-    const isPositive = color === '53C353' || (min >= 0 && max >= 0 && color !== 'C15252');
-    const isNegative = color === 'C15252' || (min < 0 && max < 0);
-    if (isPositive) {
-      // lunar: pick bound with larger abs as base after scaling, then * quality/100
-      const base = Math.abs(max) >= Math.abs(min) ? max : min;
-      return base * (q / 100);
-    }
-    if (isNegative) {
-      // interpolate by quality (rarity range 85..100 default) - approximate: use quality 100 => closest to 0 (best) end
-      // lunar does interpolation within rarity band; simpler: linear from min(abs big)=worst to max(abs small)=best by quality
-      // but easier show range. Return the "best" (closer to 0) at 100%.
-      const best = Math.abs(min) < Math.abs(max) ? min : max;
-      const worst = Math.abs(min) >= Math.abs(max) ? min : max;
-      // at q=100 assume best for common; rough linear
-      const t = clamp((q - 85) / (100 - 85), 0, 2);
-      return worst + (best - worst) * clamp(t, 0, 1);
-    }
-    // mixed/unknown: interpolate
-    const t = clamp((q - 85) / 15, 0, 2);
-    return min + (max - min) * clamp(t, 0, 1);
+  function calcClamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function toFullStatKey(k) {
+    if (!k) return k;
+    return String(k).indexOf('.') >= 0 ? String(k) : ART_STAT_PREFIX + String(k);
   }
-
-  function secondaryComputedValue(stat, level, quality) {
-    const q = clamp(Number(quality) || 100, 1, 200);
-    const lvl = clamp(Number(level) || 0, 0, 15);
-    const min = Number(stat.min);
-    const max = Number(stat.max);
-    if (!Number.isFinite(min) || !Number.isFinite(max)) return null;
-    // lunar: positive secondary scales by (1+0.02*level) then by quality/100
-    if (stat.isPositive) {
-      const base = Math.abs(max) >= Math.abs(min) ? max : min;
-      return base * (1 + 0.02 * lvl) * (q / 100);
-    }
-    // debuff-like: interpolate by quality
-    const best = Math.abs(min) < Math.abs(max) ? min : max;
-    const worst = Math.abs(min) >= Math.abs(max) ? min : max;
-    const t = clamp((q - 85) / 15, 0, 2);
-    return worst + (best - worst) * clamp(t, 0, 1);
+  function toShortStatKey(k) {
+    const key = toFullStatKey(k);
+    return key && key.indexOf(ART_STAT_PREFIX) === 0 ? key.slice(ART_STAT_PREFIX.length) : key;
   }
+  function artifactRarityKeyByQuality(q) {
+    const v = Number(q) || 100;
+    if (v > 100 && v <= 115) return 'uncommon';
+    if (v > 115 && v <= 130) return 'special';
+    if (v > 130 && v <= 145) return 'rare';
+    if (v > 145 && v <= 160) return 'exceptional';
+    if (v > 160 && v <= 175) return 'legendary';
+    if (v > 175 && v <= 190) return 'unique';
+    return 'common';
+  }
+  const ARTIFACT_RARITY_INDEX = {
+    uncommon: 0, special: 1, rare: 2, exceptional: 3, legendary: 4, unique: 5,
+  };
+  const POLYHEDRON_STAT_KEYS = new Set([
+    'stalker.tooltip.item.lifesaver.info.cost',
+    'stalker.tooltip.item.lifesaver.info.recharge',
+    'stalker.tooltip.item.lifesaver_sniper.info.blocking_damage',
+    'stalker.tooltip.item.lifesaver_sniper.info.trigger_damage',
+  ]);
+  const NEGATIVE_QUALITY_BOUNDARIES = [115, 130, 145, 160, 175, 190];
+  // y(e, t) from the game/wiki engine: scale the range by a factor, with
+  // negative ranges keeping the larger magnitude bound in `max`.
+  function statRangeBounds(stat, factor) {
+    const rawMax = parseFloat(stat.max);
+    const rawMin = parseFloat(stat.min);
+    let hi = Math.max(rawMax, rawMin);
+    let lo = Math.min(rawMax, rawMin);
+    if (rawMax <= 0 && rawMin <= 0) {
+      hi = Math.min(rawMax, rawMin);
+      lo = Math.max(rawMax, rawMin);
+    }
+    return { max: hi * factor, min: lo * factor };
+  }
+  function calculateArtifactStat(stat, art, effectiveness) {
+    const fullKey = toFullStatKey(stat.key);
+    const shortKey = toShortStatKey(fullKey);
+    const max = parseFloat(stat.max);
+    const min = parseFloat(stat.min);
+    if (!Number.isFinite(max) || !Number.isFinite(min)) return 0;
+    if (fullKey === 'stalker.tooltip.item.lifesaver_sniper.info.trigger_damage') return max;
+    if (fullKey === 'stalker.tooltip.item.lifesaver.info.recharge'
+      || fullKey === 'stalker.tooltip.item.lifesaver_sniper.info.blocking_damage'
+      || fullKey === 'stalker.tooltip.item.lifesaver.info.cost') {
+      let value = max < min
+        ? min - (min - max) * (art.quality / 100) * 0.8689
+        : max * (art.quality / 100);
+      const bonus = art.level > 0 ? 2 * art.level : 0;
+      if (bonus > 0) {
+        if (max > min) value *= 1 + bonus / 100;
+        else value /= (1 + bonus / 100) * 1.1;
+      }
+      return value;
+    }
+    const factor = (ACCUMULATION_STAT_KEYS.has(shortKey) ? 100 : effectiveness) / 100;
+    const range = statRangeBounds(stat, factor);
+    if (stat.isPositive === true || stat.isPositive === 1) {
+      return range.max * (art.quality / 100) * (1 + 2 * art.level / 100);
+    }
+    if (stat.isPositive === false || stat.isPositive === 0) {
+      const q = art.quality;
+      if (q <= 100) {
+        if (q === 100 && art.rarityKey === 'uncommon') {
+          const f = 0;
+          const a = 0.9 * range.max;
+          return a + (range.max - a) / 100 * ((q - (100 + 10 * f)) * 10);
+        }
+        return range.min + (range.max - range.min) / 100 * q;
+      }
+      const rarityIndex = ARTIFACT_RARITY_INDEX[art.rarityKey];
+      let idx = rarityIndex !== undefined ? rarityIndex : Math.floor((q - 100) / 15);
+      idx = calcClamp(idx, 0, 5);
+      if (NEGATIVE_QUALITY_BOUNDARIES.indexOf(q) !== -1 && rarityIndex !== undefined) {
+        idx = rarityIndex;
+      }
+      const k = Math.max(0, Math.min(q - (100 + 15 * idx), 15)) / 15;
+      const c = 0.85 * range.max;
+      return c + (range.max - c) * k;
+    }
+    return 0;
+  }
+  function normalizeSnapshotStat(packed) {
+    const rawKey = Array.isArray(packed) ? packed[0] : packed.key;
+    const key = toFullStatKey(rawKey);
+    const shortKey = toShortStatKey(key);
+    const info = ART_STAT_INFO[shortKey];
+    if (Array.isArray(packed)) {
+      return {
+        key,
+        name: (info && info.label) || shortKey,
+        min: Number(packed[1]),
+        max: Number(packed[2]),
+        isPositive: !!packed[3],
+        isPercent: !!packed[4],
+      };
+    }
+    return {
+      key,
+      name: (info && info.label) || packed.name || shortKey,
+      min: Number(packed.min),
+      max: Number(packed.max),
+      isPositive: packed.isPositive,
+      isPercent: packed.isPercent !== undefined ? !!packed.isPercent : !!(info && info.pct),
+    };
+  }
+  function extractBaseStatsFromDetail(detail) {
+    const primary = [];
+    const blocks = Array.isArray(detail && detail.infoBlocks) ? detail.infoBlocks : [];
+    for (const block of blocks) {
+      const elements = Array.isArray(block && block.elements) ? block.elements : [];
+      for (const el of elements) {
+        if (!el || el.type !== 'range') continue;
+        const name = (el.name && el.name.lines && el.name.lines.ru) || '';
+        let key = (el.name && el.name.key) || el.key || null;
+        if (!key) {
+          key = Object.keys(ART_STAT_INFO).find((k) => ART_STAT_INFO[k].label === name) || name;
+        }
+        key = toFullStatKey(key);
+        const shortKey = toShortStatKey(key);
+        const info = ART_STAT_INFO[shortKey];
+        const formatted = (el.formatted && el.formatted.value && (el.formatted.value.ru || el.formatted.value.en)) || '';
+        const color = ((el.formatted && el.formatted.valueColor) || '').toUpperCase().replace('#', '');
+        const isPercent = /%/.test(formatted) || (info ? info.pct : false);
+        const isPositive = color === '53C353' ? true : (color === 'C15252' ? false : (Number(el.min) >= 0 && Number(el.max) >= 0));
+        primary.push({
+          key,
+          name: (info && info.label) || name || shortKey,
+          min: Number(el.min),
+          max: Number(el.max),
+          isPositive,
+          isPercent,
+        });
+      }
+    }
+    const additional = [];
+    const add = Array.isArray(detail && detail.additionalStats) ? detail.additionalStats : [];
+    for (const s of add) {
+      const name = (s.name && s.name.lines && (s.name.lines.ru || s.name.lines.en)) || '';
+      let key = (s.name && s.name.key) || s.key || null;
+      if (!key) {
+        key = Object.keys(ART_STAT_INFO).find((k) => ART_STAT_INFO[k].label === name) || name;
+      }
+      key = toFullStatKey(key);
+      const shortKey = toShortStatKey(key);
+      const info = ART_STAT_INFO[shortKey];
+      additional.push({
+        key,
+        name: (info && info.label) || name || shortKey,
+        min: Number(s.value && s.value.min),
+        max: Number(s.value && s.value.max),
+        isPositive: s.is_positive !== undefined ? !!s.is_positive : true,
+        isPercent: s.is_percentage !== undefined ? !!s.is_percentage : !!(info && info.pct),
+      });
+    }
+    return { primary, additional };
+  }
+  function getArtifactBaseStats(item, detail, statsLibrary) {
+    const packed = item && statsLibrary ? statsLibrary[item.id] : null;
+    if (packed) {
+      return {
+        primary: (packed.s || []).map(normalizeSnapshotStat),
+        additional: (packed.a || []).map(normalizeSnapshotStat),
+      };
+    }
+    return extractBaseStatsFromDetail(detail);
+  }
+  // Additional properties unlock at +5 / +10 / +15. Rubik (9n7z) gets its
+  // first extra at +1 and has 24 possible extras to choose from.
+  function activeAdditionalStatsCount(level, item) {
+    const lvl = calcClamp(Number(level) || 0, 0, 15);
+    let count = 0;
+    if (item && item.id === '9n7z' && lvl >= 1) count++;
+    if (lvl >= 5) count++;
+    if (lvl >= 10) count++;
+    if (lvl >= 15) count++;
+    return count;
+  }
+  function getArtifactAdditionalStats(slot, statsLibrary) {
+    if (!slot || !slot.item) return [];
+    return getArtifactBaseStats(slot.item, slot.detail, statsLibrary).additional;
+  }
+  function getSelectedAdditionalStats(slot, extras, slotCount) {
+    if (!slotCount || !extras.length) return [];
+    if (Array.isArray(slot.extraKeys)) {
+      const chosen = [];
+      for (const key of slot.extraKeys) {
+        const st = extras.find((x) => x.key === key);
+        if (st && chosen.indexOf(st) === -1) chosen.push(st);
+        if (chosen.length >= slotCount) break;
+      }
+      return chosen;
+    }
+    return extras.slice(0, slotCount);
+  }
+  function collectArtifactSlotStats(slot, statsLibrary, effectiveness) {
+    if (!slot || !slot.item) return [];
+    const level = calcClamp(Number(slot.level) || 0, 0, 15);
+    const quality = calcClamp(Number(slot.quality) || 100, 1, 200);
+    const art = { level, quality, rarityKey: artifactRarityKeyByQuality(quality) };
+    const base = getArtifactBaseStats(slot.item, slot.detail, statsLibrary);
+    const extraCount = activeAdditionalStatsCount(level, slot.item);
+    const activeAdditional = getSelectedAdditionalStats(slot, base.additional, extraCount);
+    const stats = [...base.primary, ...activeAdditional]
+      .filter((st) => !POLYHEDRON_STAT_KEYS.has(toFullStatKey(st.key)));
+    return stats.map((st) => ({
+      key: st.key,
+      shortKey: toShortStatKey(st.key),
+      name: st.name,
+      isPercent: !!st.isPercent,
+      calculated: calculateArtifactStat(st, art, effectiveness),
+    }));
+  }
+  function computeArtifactTotals(slots, containerParams, statsLibrary) {
+    const protection = calcClamp(Number(containerParams && containerParams.protection) || 0, 0, 100);
+    const effRaw = containerParams ? Number(containerParams.effectiveness) : 100;
+    const effectiveness = Number.isFinite(effRaw) ? effRaw : 100;
+    const totals = new Map();
+    for (const slot of Array.isArray(slots) ? slots : []) {
+      if (!slot || !slot.item) continue;
+      for (const st of collectArtifactSlotStats(slot, statsLibrary, effectiveness)) {
+        let entry = totals.get(st.key);
+        if (!entry) {
+          entry = {
+            key: st.key,
+            shortKey: st.shortKey,
+            name: st.name,
+            isPercent: st.isPercent,
+            calculated: 0,
+          };
+          totals.set(st.key, entry);
+        }
+        entry.calculated += st.calculated;
+        if (st.isPercent) entry.isPercent = true;
+      }
+    }
+    // Recompute sign on the summed value (anomaly accumulation keys are "good" when <= 0).
+    for (const st of totals.values()) {
+      if (st.shortKey === 'speed_modifier') st.isPositive = st.calculated >= 0;
+      else if (CAN_BE_POSITIVE_AND_NEGATIVE_STAT_KEYS.has(st.shortKey)) st.isPositive = st.calculated <= 0;
+      else st.isPositive = st.calculated > 0;
+      if (!st.isPositive && PROTECTED_BY_CONTAINER_STAT_KEYS.has(st.shortKey)) {
+        st.calculated *= 1 - protection / 100;
+      }
+    }
+    const results = Array.from(totals.values());
+    const byKey = new Map(results.map((r) => [r.shortKey, r.calculated]));
+    const get = (k) => (byKey.has(k) ? byKey.get(k) : 0);
+    const health = get('health_bonus');
+    const bullet = get('bullet_dmg_factor');
+    const regen = get('regeneration_bonus');
+    const healEff = get('heal_efficiency');
+    const arteHeal = get('artefakt_heal');
+    const tear = get('tear_dmg_factor');
+    const stop = get('stopping_protection');
+    const effectiveHealth = (health ? health + 100 : 100) / 100 * (100 + bullet);
+    const healingPerSecond = (regen + 2.5) / 5 + arteHeal * (1 + healEff / 100);
+    const stopBase = 100 + tear;
+    const totalStoppingProtection = stopBase <= 0 ? 0 : (1 - 100 / stopBase * (1 - stop / 100)) * 100;
+    return { results, effectiveHealth, healingPerSecond, totalStoppingProtection };
+  }
+  function formatCalcValue(value, isPercent) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return '—';
+    return n.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (isPercent ? '%' : '');
+  }
+  // ---------- End calculation engine ----------
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
@@ -349,41 +631,17 @@
     return /%/.test(name) || /(скорост|вынослив|защит|эффектив|регенерац|устойчив|шанс|крит|отдач|разброс|перезарядк|износ|сопротив)/i.test(name);
   }
 
-  function aggregateArtifactStats() {
-    const totals = new Map();
-    for (const slot of state.artifacts) {
-      if (!slot || !slot.item) continue;
-      const baseDetail = slot.detail;
-      const primaryDetail = slot.variantDetail || slot.detail;
-      if (!primaryDetail && !baseDetail) continue;
+  function getContainerCalcParams() {
+    if (!state.container || !state.container.detail) return { protection: 0, effectiveness: 100 };
+    const stats = extractContainerStats(state.container.detail);
+    const protection = stats.protection && typeof stats.protection.value === 'number' ? stats.protection.value : 0;
+    const effectiveness = stats.efficiency && typeof stats.efficiency.value === 'number' ? stats.efficiency.value : 100;
+    return { protection, effectiveness };
+  }
 
-      // Primary/range stats come from variant detail (already level-scaled ranges).
-      const primary = extractArtifactPrimary(primaryDetail || baseDetail);
-      for (const st of primary) {
-        const v = artifactComputedValue(st, slot.quality);
-        if (v === null) continue;
-        const key = st.name + '|p';
-        const isPct = /%/.test(st.formatted || '') || isPercentName(st.name);
-        const prev = totals.get(key) || { name: st.name, value: 0, color: st.color || null, kind: 'primary', isPct };
-        prev.value += v;
-        if (!prev.color && st.color) prev.color = st.color;
-        if (isPct) prev.isPct = true;
-        totals.set(key, prev);
-      }
-
-      // Secondary/additionalStats: variant details may omit them, so use base detail and apply level/quality ourselves.
-      const secondary = extractArtifactSecondary(baseDetail || primaryDetail);
-      for (const st of secondary) {
-        const v = secondaryComputedValue(st, slot.level, slot.quality);
-        if (v === null) continue;
-        const isPct = !!st.isPercent || isPercentName(st.name);
-        const key = st.name + '|s|' + (isPct ? '%' : 'n');
-        const prev = totals.get(key) || { name: st.name, value: 0, color: st.isPositive ? '#53C353' : '#C15252', kind: 'secondary', isPct };
-        prev.value += v;
-        totals.set(key, prev);
-      }
-    }
-    return Array.from(totals.values());
+  function artifactTotalRank(shortKey) {
+    const idx = ARTIFACT_TOTAL_ORDER.indexOf(shortKey);
+    return idx === -1 ? 9999 : idx;
   }
 
   function renderContainer() {
@@ -483,6 +741,22 @@
     const detail = slot.variantDetail || slot.detail;
     const primary = detail ? extractArtifactPrimary(detail) : [];
     const rarityOptions = ART_RARITIES.map((r) => `<option value="${r.key}" ${r.key === artRarity.key ? 'selected' : ''}>${escapeHtml(r.label)}</option>`).join('');
+    const extraSlots = activeAdditionalStatsCount(level, item);
+    const allExtras = getArtifactAdditionalStats(slot, state.artifactStats || {});
+    const selectedExtras = getSelectedAdditionalStats(slot, allExtras, extraSlots);
+    const selectedExtraKeys = new Set(selectedExtras.map((s) => s.key));
+    const extrasOpen = !!(state.openExtras && state.openExtras[index]);
+    const extrasHtml = extraSlots > 0 && allExtras.length ? `
+          <details class="artifact-extras" data-index="${index}" ${extrasOpen ? 'open' : ''}>
+            <summary class="artifact-extras__summary">Доп. свойства: ${selectedExtras.length}/${extraSlots}${allExtras.length > extraSlots ? ` (доступно ${allExtras.length})` : ''}</summary>
+            <div class="artifact-extras__list">
+              ${allExtras.map((st) => {
+                const on = selectedExtraKeys.has(st.key);
+                const disabled = !on && selectedExtras.length >= extraSlots;
+                return `<button type="button" class="artifact-extra-chip${on ? ' is-selected' : ''}" data-action="art-extra" data-index="${index}" data-key="${escapeHtml(st.key)}" ${disabled ? 'disabled' : ''} title="${escapeHtml(st.name)}">${escapeHtml(st.name)}</button>`;
+              }).join('')}
+            </div>
+          </details>` : '';
     return `
       <div class="artifact-row artifact-row--filled" style="--art-rarity:${escapeHtml(rColor)}; border-color:${escapeHtml(rColor)}55;" data-drop-slot="${index}" data-drag-slot="${index}" draggable="true">
         <button class="artifact-row__iconbtn" type="button" data-action="pick-artifact" data-index="${index}" aria-label="Выбрать артефакт" title="Перетащите, чтобы скопировать" style="border-color:${escapeHtml(rColor)}; box-shadow:0 0 0 1px ${escapeHtml(rColor)}55;">
@@ -516,6 +790,7 @@
           </div>
           <button class="artifact-row__remove" type="button" data-action="remove-artifact" data-index="${index}" aria-label="Убрать артефакт">×</button>
         </div>
+        ${extrasHtml}
       </div>`;
   }
 
@@ -619,16 +894,35 @@
     }
 
     // Artifact totals
-    const agg = aggregateArtifactStats();
+    const calc = computeArtifactTotals(state.artifacts, getContainerCalcParams(), state.artifactStats || {});
+    const agg = calc.results.filter((s) => Math.abs(s.calculated) > 1e-9);
     if (!agg.length) {
+      if (els.totalsSummary) els.totalsSummary.innerHTML = '<div class="build-empty-note">Артефакты не выбраны.</div>';
       els.totalsArtifacts.innerHTML = '<div class="build-empty-note">Артефакты не выбраны.</div>';
     } else {
-      // sort: positives first by value desc, then negatives
-      agg.sort((a,b) => (Math.abs(b.value) - Math.abs(a.value)));
+      if (els.totalsSummary) {
+        const summaryRows = [
+          { label: 'Приведённое здоровье', value: calc.effectiveHealth, isPct: false },
+          { label: 'Лечение в секунду', value: calc.healingPerSecond, isPct: true },
+          { label: 'Общая стойкость', value: calc.totalStoppingProtection, isPct: true },
+        ];
+        els.totalsSummary.innerHTML = summaryRows.map((row) => (
+          `<div class="build-kv"><span class="build-kv__k">${escapeHtml(row.label)}</span><span class="build-kv__v">${escapeHtml(formatCalcValue(row.value, row.isPct))}</span></div>`
+        )).join('');
+      }
+      agg.sort((a, b) => {
+        const ra = artifactTotalRank(a.shortKey);
+        const rb = artifactTotalRank(b.shortKey);
+        if (ra !== rb) return ra - rb;
+        return a.name.localeCompare(b.name, 'ru');
+      });
       els.totalsArtifacts.innerHTML = agg.map((s) => {
-        const color = statColor(s.name, s.value, s.color);
-        const isPct = !!s.isPct || isPercentName(s.name);
-        return `<div class="build-kv"><span class="build-kv__k">${escapeHtml(s.name)}</span><span class="build-kv__v" style="color:${escapeHtml(color)}">${escapeHtml(formatSigned(s.value, isPct))}</span></div>`;
+        const isSpeed = s.shortKey === 'speed_modifier';
+        const displayValue = isSpeed ? s.calculated + 100 : s.calculated;
+        const isPositive = isSpeed ? displayValue > 0 : s.isPositive;
+        const color = isPositive ? '#7fd79a' : '#e07a7a';
+        const isPct = !!s.isPercent || isSpeed;
+        return `<div class="build-kv"><span class="build-kv__k">${escapeHtml(s.name)}</span><span class="build-kv__v" style="color:${escapeHtml(color)}">${escapeHtml(formatCalcValue(displayValue, isPct))}</span></div>`;
       }).join('');
     }
     saveState();
@@ -1078,6 +1372,27 @@
         }
         return;
       }
+      const extraBtn = e.target.closest('[data-action="art-extra"]');
+      if (extraBtn) {
+        e.preventDefault();
+        const idx = Number(extraBtn.getAttribute('data-index'));
+        const key = extraBtn.getAttribute('data-key');
+        const slot = state.artifacts[idx];
+        if (slot) {
+          const allExtras = getArtifactAdditionalStats(slot, state.artifactStats || {});
+          const slots = activeAdditionalStatsCount(slot.level, slot.item);
+          const currentKeys = getSelectedAdditionalStats(slot, allExtras, slots).map((s) => s.key);
+          let nextKeys;
+          if (currentKeys.indexOf(key) !== -1) nextKeys = currentKeys.filter((k) => k !== key);
+          else if (currentKeys.length < slots) nextKeys = [...currentKeys, key];
+          else nextKeys = currentKeys;
+          slot.extraKeys = allExtras.filter((s) => nextKeys.indexOf(s.key) !== -1).map((s) => s.key);
+          renderArtifactSlots();
+          renderTotals();
+          saveState();
+        }
+        return;
+      }
       const levelBtn = e.target.closest('[data-action="art-level"]');
       if (levelBtn) {
         const idx = Number(levelBtn.getAttribute('data-index'));
@@ -1095,6 +1410,14 @@
         return;
       }
     });
+
+    els.artifactSlots.addEventListener('toggle', (e) => {
+      const det = e.target && e.target.closest ? e.target.closest('details.artifact-extras') : null;
+      if (!det) return;
+      const idx = Number(det.getAttribute('data-index'));
+      state.openExtras = state.openExtras || {};
+      state.openExtras[idx] = det.open;
+    }, true);
 
     els.artifactSlots.addEventListener('change', (e) => {
       const input = e.target.closest('[data-action="art-level-input"]');
@@ -1162,6 +1485,7 @@
         variantDetail: src.variantDetail,
         level: src.level,
         quality: src.quality,
+        extraKeys: Array.isArray(src.extraKeys) ? src.extraKeys.slice() : undefined,
       };
       renderArtifactSlots();
       renderTotals();
@@ -1171,9 +1495,10 @@
 
   async function loadCatalog() {
     try {
-      const [catRes, boostRes] = await Promise.all([
+      const [catRes, boostRes, statsRes] = await Promise.all([
         fetch(CATALOG_URL, { cache: 'no-store' }),
-        fetch('data/boosts.json', { cache: 'no-store' }).catch(() => null)
+        fetch('data/boosts.json', { cache: 'no-store' }).catch(() => null),
+        fetch(ARTIFACT_STATS_URL, { cache: 'no-store' }).catch(() => null)
       ]);
       if (!catRes.ok) throw new Error('HTTP ' + catRes.status);
       const data = await catRes.json();
@@ -1183,6 +1508,10 @@
       if (boostRes && boostRes.ok) {
         const b = await boostRes.json();
         state.catalog.boosts = Array.isArray(b) ? b : [];
+      }
+      if (statsRes && statsRes.ok) {
+        const statsLib = await statsRes.json();
+        state.artifactStats = statsLib && typeof statsLib === 'object' ? statsLib : {};
       }
     } catch (err) {
       console.error('catalog load failed', err);
@@ -1200,7 +1529,8 @@
         container: state.container ? { item: state.container.item, detail: state.container.detail } : null,
         armor: state.armor ? { item: state.armor.item, detail: state.armor.detail, variantDetail: state.armor.variantDetail, level: state.armor.level } : null,
         artifacts: (state.artifacts || []).map((s) => s ? ({
-          item: s.item, detail: s.detail, variantDetail: s.variantDetail, level: s.level, quality: s.quality
+          item: s.item, detail: s.detail, variantDetail: s.variantDetail, level: s.level, quality: s.quality,
+          extraKeys: Array.isArray(s.extraKeys) ? s.extraKeys : null,
         }) : null),
         boosts: Array.isArray(state.boosts) ? state.boosts : [],
       };
@@ -1244,6 +1574,7 @@
           variantDetail: s.variantDetail || null,
           level: clamp(Number(s.level) || 0, 0, 15),
           quality: clamp(Number(s.quality) || 100, 1, 200),
+          extraKeys: Array.isArray(s.extraKeys) ? s.extraKeys : undefined,
         };
       });
       // refetch missing variant details for artifacts
