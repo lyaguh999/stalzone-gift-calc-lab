@@ -607,10 +607,10 @@
 
 
   // ---------- Picker ----------
-  function openPicker(kind, slotIndex) {
+  function openPicker(kind, slotIndex, presetFilter) {
     state.picker.kind = kind;
     state.picker.slotIndex = typeof slotIndex === 'number' ? slotIndex : null;
-    state.picker.filter = 'all';
+    state.picker.filter = presetFilter || 'all';
     els.pickerSearch.value = '';
     const titles = {
       container: ['Контейнер', 'Выберите контейнер'],
