@@ -55,6 +55,7 @@
     artifacts: [],        // [{ item, detail, level, quality }]
     boosts: [],           // [{ id, name, icon, category }]
     picker: { kind: null, slotIndex: null, filter: 'all', selectedId: null },
+    _ready: false,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -630,6 +631,7 @@
         return `<div class="build-kv"><span class="build-kv__k">${escapeHtml(s.name)}</span><span class="build-kv__v" style="color:${escapeHtml(color)}">${escapeHtml(formatSigned(s.value, isPct))}</span></div>`;
       }).join('');
     }
+    saveState();
   }
 
 
@@ -917,6 +919,7 @@
         }
         renderBoosts();
       }
+      saveState();
     } catch (err) {
       console.error('pickItem error', err);
       alert('Не удалось загрузить данные предмета. Проверьте подключение к интернету.');
@@ -938,6 +941,7 @@
       state.armor.variantDetail = null; // fallback to base
     }
     renderArmor();
+    saveState();
   }
 
   async function applyArtifactLevel(index, level) {
@@ -957,6 +961,7 @@
     }
     renderArtifactSlots();
     renderTotals();
+    saveState();
   }
 
 
@@ -1185,26 +1190,109 @@
     }
   }
 
+  const STORAGE_KEY = 'stalzone_build_v1';
+
+  function saveState() {
+    if (!state._ready) return;
+    try {
+      const payload = {
+        v: 1,
+        container: state.container ? { item: state.container.item, detail: state.container.detail } : null,
+        armor: state.armor ? { item: state.armor.item, detail: state.armor.detail, variantDetail: state.armor.variantDetail, level: state.armor.level } : null,
+        artifacts: (state.artifacts || []).map((s) => s ? ({
+          item: s.item, detail: s.detail, variantDetail: s.variantDetail, level: s.level, quality: s.quality
+        }) : null),
+        boosts: Array.isArray(state.boosts) ? state.boosts : [],
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (e) {
+      console.warn('saveState failed', e);
+    }
+  }
+
+  async function restoreState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      if (!data || data.v !== 1) return false;
+
+      if (data.container && data.container.item && data.container.detail) {
+        state.container = { item: data.container.item, detail: data.container.detail };
+      } else {
+        state.container = null;
+      }
+
+      if (data.armor && data.armor.item && data.armor.detail) {
+        const level = clamp(Number(data.armor.level) || 0, 0, 15);
+        state.armor = { item: data.armor.item, detail: data.armor.detail, variantDetail: data.armor.variantDetail || null, level };
+        if (level > 0 && !state.armor.variantDetail) {
+          try { state.armor.variantDetail = await fetchJson(variantDataUrl(state.armor.item.data, level)); } catch (_) { state.armor.variantDetail = null; }
+        }
+      } else {
+        state.armor = null;
+      }
+
+      const cap = state.container ? getContainerCapacity(state.container.detail) : 0;
+      const src = Array.isArray(data.artifacts) ? data.artifacts : [];
+      state.artifacts = Array.from({ length: cap }, (_, i) => {
+        const s = src[i];
+        if (!s || !s.item || !s.detail) return null;
+        return {
+          item: s.item,
+          detail: s.detail,
+          variantDetail: s.variantDetail || null,
+          level: clamp(Number(s.level) || 0, 0, 15),
+          quality: clamp(Number(s.quality) || 100, 1, 200),
+        };
+      });
+      // refetch missing variant details for artifacts
+      await Promise.all(state.artifacts.map(async (s, idx) => {
+        if (!s) return;
+        if (s.level > 0 && !s.variantDetail) {
+          try { s.variantDetail = await fetchJson(variantDataUrl(s.item.data, s.level)); } catch (_) { s.variantDetail = null; }
+        }
+      }));
+
+      state.boosts = Array.isArray(data.boosts) ? data.boosts.filter(b => b && b.name).map(b => ({
+        id: b.id || b.name, name: b.name, icon: b.icon || '', category: b.category || '', color: b.color || 'DEFAULT', purposes: Array.isArray(b.purposes) ? b.purposes : []
+      })) : [];
+
+      return true;
+    } catch (e) {
+      console.warn('restoreState failed', e);
+      return false;
+    }
+  }
+
   async function init() {
     bindEvents();
     renderContainer();
     renderArmor();
     renderBoosts();
     await loadCatalog();
-    // sensible default: pick a 6-slot container if present
-    const defaultContainer = state.catalog.containers.find((c) => c.id === 'g35n') || state.catalog.containers.find((c) => c.name.includes('Берлога-6') && c.category === 'containers');
-    if (defaultContainer) {
-      try {
-        const detail = await fetchJson(dataUrl(defaultContainer.data));
-        state.container = { item: defaultContainer, detail };
-        const cap = getContainerCapacity(detail);
-        state.artifacts = Array.from({ length: cap }, () => null);
-      } catch (_) {
-        // ignore
+
+    const restored = await restoreState();
+    if (!restored) {
+      // sensible default: pick a 6-slot container if present
+      const defaultContainer = state.catalog.containers.find((c) => c.id === 'g35n') || state.catalog.containers.find((c) => c.name.includes('Берлога-6') && c.category === 'containers');
+      if (defaultContainer) {
+        try {
+          const detail = await fetchJson(dataUrl(defaultContainer.data));
+          state.container = { item: defaultContainer, detail };
+          const cap = getContainerCapacity(detail);
+          state.artifacts = Array.from({ length: cap }, () => null);
+        } catch (_) {
+          // ignore
+        }
       }
     }
+
     renderContainer();
     renderArmor();
+    renderBoosts();
+    state._ready = true;
+    saveState();
   }
 
   if (document.readyState === 'loading') {
