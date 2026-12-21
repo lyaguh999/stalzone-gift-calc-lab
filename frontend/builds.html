@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Сборки — STALZONE LAB</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="page-builds">
+  <div class="bg-abstract" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+    <div class="bg-dimmer"></div>
+  </div>
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <nav class="site-nav" aria-label="Основная навигация">
+    <a class="site-nav__brand" href="index.html" aria-label="STALZONE LAB">
+      <span class="site-nav__brand-mark">SZ</span>
+      <span class="site-nav__brand-text">STALZONE <span class="site-nav__brand-accent">LAB</span></span>
+    </a>
+    <div class="site-nav__tabs" role="tablist" aria-label="Разделы">
+      <a class="site-nav__tab" role="tab" aria-selected="false" href="index.html">Подарки</a>
+      <a class="site-nav__tab is-active" role="tab" aria-selected="true" href="builds.html">Сборки</a>
+    </div>
+    <div class="site-nav__meta">инструменты</div>
+  </nav>
+
+  <div class="app-shell builds-shell">
+    <div class="top-row builds-top-row">
+      <header class="hero-header snow-capped builds-hero">
+        <div class="snow-cap" aria-hidden="true"></div>
+        <div class="hero-content">
+          <div class="hero-badge">STALZONE • Калькулятор сборок</div>
+          <h1>Сборки</h1>
+          <p class="hero-subtitle">
+            Соберите контейнер, броню и артефакты. Заточка артефактов и брони от <strong>+0</strong> до <strong>+15</strong>, характеристики считаются автоматически.
+          </p>
+        </div>
+        <div class="builds-hero-actions">
+          <button id="build-clear-btn" class="btn btn-secondary btn-sm" type="button">Очистить</button>
+        </div>
+      </header>
+
+      <section class="clan-banner snow-capped builds-summary-banner" aria-label="Сводка сборки">
+        <div class="snow-cap" aria-hidden="true"></div>
+        <div class="builds-summary-banner__inner">
+          <div class="builds-summary-banner__label">Сводка</div>
+          <div class="builds-summary-grid">
+            <div class="builds-summary-item">
+              <span class="builds-summary-item__label">Контейнер</span>
+              <span id="summary-container" class="builds-summary-item__value">Не выбран</span>
+            </div>
+            <div class="builds-summary-item">
+              <span class="builds-summary-item__label">Броня</span>
+              <span id="summary-armor" class="builds-summary-item__value">Не выбрана</span>
+            </div>
+            <div class="builds-summary-item">
+              <span class="builds-summary-item__label">Артефакты</span>
+              <span id="summary-artifacts" class="builds-summary-item__value">0 / 0</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="main-grid builds-grid">
+      <section class="card calc-card builds-builder-card snow-capped">
+        <div class="snow-cap" aria-hidden="true"></div>
+        <div class="card-header">
+          <h2>Сборка</h2>
+          <p>Выберите контейнер, броню и артефакты. Нажмите на слот, чтобы выбрать предмет.</p>
+        </div>
+
+        <div class="builds-layout">
+          <div class="builds-left">
+            <div class="build-block">
+              <div class="build-block__head">
+                <div>
+                  <div class="build-block__eyebrow">Контейнер</div>
+                  <h3 id="container-name" class="build-block__title">Не выбран</h3>
+                </div>
+                <div class="build-block__head-actions">
+                  <span id="container-slots-badge" class="build-badge">0 / 0</span>
+                  <button id="container-pick-btn" class="btn btn-secondary btn-sm" type="button">Сменить</button>
+                  <button id="container-clear-btn" class="btn btn-ghost btn-sm" type="button" aria-label="Убрать контейнер">Убрать</button>
+                </div>
+              </div>
+              <div class="build-container-row">
+                <button id="container-visual" class="build-container-visual" type="button" aria-label="Выбрать контейнер">
+                  <span id="container-icon-wrap" class="build-container-visual__icon">
+                    <span class="build-empty-icon">?</span>
+                  </span>
+                  <span class="build-container-visual__meta">
+                    <span id="container-rank" class="build-rank-pill">—</span>
+                    <span id="container-capacity" class="build-container-visual__cap">Слотов для артефактов: 0</span>
+                  </span>
+                </button>
+                <div id="container-stats" class="build-kv-list build-kv-list--container">
+                  <div class="build-kv"><span class="build-kv__k">Внутренняя защита</span><span class="build-kv__v">—</span></div>
+                  <div class="build-kv"><span class="build-kv__k">Эффективность</span><span class="build-kv__v">—</span></div>
+                  <div class="build-kv"><span class="build-kv__k">Вес</span><span class="build-kv__v">—</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="build-block">
+              <div class="build-block__head">
+                <div>
+                  <div class="build-block__eyebrow">Артефакты</div>
+                  <h3 class="build-block__title">Слоты контейнера</h3>
+                </div>
+                <div class="build-block__head-actions">
+                  <span id="artifacts-count-badge" class="build-badge">0 / 0</span>
+                </div>
+              </div>
+              <div id="artifact-slots" class="artifact-slots">
+                <div class="build-empty-state">Сначала выберите контейнер.</div>
+              </div>
+            </div>
+
+            <div class="build-block">
+              <div class="build-block__head">
+                <div>
+                  <div class="build-block__eyebrow">Броня</div>
+                  <h3 id="armor-name" class="build-block__title">Не выбрана</h3>
+                </div>
+                <div class="build-block__head-actions">
+                  <button id="armor-pick-btn" class="btn btn-secondary btn-sm" type="button">Выбрать броню</button>
+                  <button id="armor-clear-btn" class="btn btn-ghost btn-sm" type="button" aria-label="Убрать броню">Убрать</button>
+                </div>
+              </div>
+              <div class="build-armor-row">
+                <button id="armor-visual" class="build-armor-visual" type="button" aria-label="Выбрать броню">
+                  <span id="armor-icon-wrap" class="build-armor-visual__icon">
+                    <span class="build-empty-icon">+</span>
+                  </span>
+                  <span class="build-armor-visual__meta">
+                    <span id="armor-rank" class="build-rank-pill">—</span>
+                    <span id="armor-class" class="build-container-visual__cap">Класс: —</span>
+                  </span>
+                </button>
+                <div class="build-armor-controls">
+                  <div class="sharpen-block">
+                    <div class="sharpen-block__label">Заточка брони</div>
+                    <div class="sharpen-controls">
+                      <button id="armor-level-minus" class="sharpen-btn" type="button" aria-label="Уменьшить заточку брони">−</button>
+                      <input id="armor-level-input" class="sharpen-input" type="number" min="0" max="15" value="0" inputmode="numeric" />
+                      <button id="armor-level-plus" class="sharpen-btn" type="button" aria-label="Увеличить заточку брони">+</button>
+                      <span id="armor-level-badge" class="sharpen-badge">+0</span>
+                    </div>
+                    <div class="sharpen-quick" id="armor-quick-levels" aria-label="Быстрая заточка брони">
+                      <button type="button" class="sharpen-quick__btn is-active" data-level="0">0</button>
+                      <button type="button" class="sharpen-quick__btn" data-level="5">+5</button>
+                      <button type="button" class="sharpen-quick__btn" data-level="10">+10</button>
+                      <button type="button" class="sharpen-quick__btn" data-level="15">+15</button>
+                    </div>
+                  </div>
+                  <div id="armor-stats" class="build-kv-list build-kv-list--armor">
+                    <div class="build-empty-note">Выберите броню, чтобы увидеть характеристики.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="builds-right">
+            <div class="build-block build-block--sticky">
+              <div class="build-block__head">
+                <div>
+                  <div class="build-block__eyebrow">Итоги</div>
+                  <h3 class="build-block__title">Характеристики сборки</h3>
+                </div>
+              </div>
+              <div class="build-totals-section">
+                <div class="build-totals-section__title">Броня</div>
+                <div id="totals-armor" class="build-kv-list">
+                  <div class="build-empty-note">Броня не выбрана.</div>
+                </div>
+              </div>
+              <div class="build-totals-section">
+                <div class="build-totals-section__title">Контейнер</div>
+                <div id="totals-container" class="build-kv-list">
+                  <div class="build-empty-note">Контейнер не выбран.</div>
+                </div>
+              </div>
+              <div class="build-totals-section">
+                <div class="build-totals-section__title">Артефакты (сумма)</div>
+                <div id="totals-artifacts" class="build-kv-list">
+                  <div class="build-empty-note">Артефакты не выбраны.</div>
+                </div>
+              </div>
+              <div class="build-totals-note" id="totals-note">
+                Значения артефактов считаются по базовому диапазону и выбранной заточке (+2% за уровень к положительным эффектам). Для точных значений в игре важна свежесть/качество артефакта.
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <div class="site-footer__brand">
+        <span class="site-footer__name">STALZONE LAB</span>
+        <span class="site-footer__sep">•</span>
+        <span class="site-footer__note">неофициальный фан-инструмент</span>
+      </div>
+      <div class="site-footer__links">
+        <span class="site-footer__label">Источники иконок/данных:</span>
+        <a class="site-footer__link" href="https://lunar-zone.ru/calculator" target="_blank" rel="noopener noreferrer">lunar-zone.ru</a>
+        <span class="site-footer__dot" aria-hidden="true"></span>
+        <a class="site-footer__link" href="https://stalzone.wiki/" target="_blank" rel="noopener noreferrer">stalzone.wiki</a>
+      </div>
+    </footer>
+  </div>
+
+  <div id="picker-modal" class="picker-modal" aria-hidden="true">
+    <div class="picker-modal__backdrop" data-picker-close="1"></div>
+    <div class="picker-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+      <div class="picker-modal__head">
+        <div>
+          <div class="build-block__eyebrow" id="picker-eyebrow">Выбор</div>
+          <h3 class="picker-modal__title" id="picker-title">Выберите предмет</h3>
+        </div>
+        <button id="picker-close" class="picker-modal__close" type="button" aria-label="Закрыть">×</button>
+      </div>
+      <div class="picker-modal__toolbar">
+        <input id="picker-search" class="picker-search" type="search" placeholder="Поиск по названию..." autocomplete="off" />
+        <div id="picker-filters" class="picker-filters"></div>
+      </div>
+      <div id="picker-list" class="picker-list" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script src="builds.js"></script>
+  <script>
+    (function () {
+      const canvas = document.getElementById('snow-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w = 0; let h = 0; let flakes = [];
+      const FLAKE_COUNT = 110;
+      function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+      function createFlake(randomY) {
+        return { x: Math.random() * w, y: randomY ? Math.random() * h : -10 - Math.random() * 40, r: 1.2 + Math.random() * 3.2, speedY: 0.35 + Math.random() * 0.9, speedX: -0.25 + Math.random() * 0.5, alpha: 0.35 + Math.random() * 0.55, swing: Math.random() * Math.PI * 2, swingSpeed: 0.005 + Math.random() * 0.01 };
+      }
+      function init() { resize(); flakes = []; for (let i = 0; i < FLAKE_COUNT; i++) flakes.push(createFlake(true)); }
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        for (const f of flakes) {
+          f.swing += f.swingSpeed; f.x += f.speedX + Math.sin(f.swing) * 0.25; f.y += f.speedY;
+          if (f.y > h + 10) { f.y = -10; f.x = Math.random() * w; }
+          if (f.x > w + 10) f.x = -10; if (f.x < -10) f.x = w + 10;
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fillStyle = `rgba(220, 238, 255, ${f.alpha})`; ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      }
+      window.addEventListener('resize', resize);
+      init(); draw();
+    })();
+  </script>
+</body>
+</html>
