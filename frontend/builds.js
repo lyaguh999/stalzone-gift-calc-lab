@@ -352,18 +352,33 @@
     const totals = new Map();
     for (const slot of state.artifacts) {
       if (!slot || !slot.item) continue;
-      const detail = slot.variantDetail || slot.detail;
-      if (!detail) continue;
-      const primary = extractArtifactPrimary(detail);
+      const baseDetail = slot.detail;
+      const primaryDetail = slot.variantDetail || slot.detail;
+      if (!primaryDetail && !baseDetail) continue;
+
+      // Primary/range stats come from variant detail (already level-scaled ranges).
+      const primary = extractArtifactPrimary(primaryDetail || baseDetail);
       for (const st of primary) {
         const v = artifactComputedValue(st, slot.quality);
         if (v === null) continue;
-        const key = st.name;
+        const key = st.name + '|p';
         const isPct = /%/.test(st.formatted || '') || isPercentName(st.name);
         const prev = totals.get(key) || { name: st.name, value: 0, color: st.color || null, kind: 'primary', isPct };
         prev.value += v;
         if (!prev.color && st.color) prev.color = st.color;
         if (isPct) prev.isPct = true;
+        totals.set(key, prev);
+      }
+
+      // Secondary/additionalStats: variant details may omit them, so use base detail and apply level/quality ourselves.
+      const secondary = extractArtifactSecondary(baseDetail || primaryDetail);
+      for (const st of secondary) {
+        const v = secondaryComputedValue(st, slot.level, slot.quality);
+        if (v === null) continue;
+        const isPct = !!st.isPercent || isPercentName(st.name);
+        const key = st.name + '|s|' + (isPct ? '%' : 'n');
+        const prev = totals.get(key) || { name: st.name, value: 0, color: st.isPositive ? '#53C353' : '#C15252', kind: 'secondary', isPct };
+        prev.value += v;
         totals.set(key, prev);
       }
     }
