@@ -2094,7 +2094,6 @@ body.modal-open { overflow: hidden; }
 @media (min-width: 921px) {
   body.page-builds .app-shell.builds-shell { gap: 8px; padding-top: 12px; padding-bottom: 12px; min-height: auto; }
   body.page-builds .builds-top-row { gap: 8px; align-items: stretch; }
-  body.page-builds .site-nav { padding: 6px 10px; }
   body.page-builds .site-footer { margin-top: 0; padding: 6px 4px 0; font-size: 0.72rem; }
   body.page-builds .builds-hero { min-height: 0; }
   body.page-builds .builds-hero .hero-content { padding: 10px 14px; gap: 8px; align-items: center; }
