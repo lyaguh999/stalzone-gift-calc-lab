@@ -37,7 +37,10 @@
           </p>
         </div>
         <div class="builds-hero-actions">
-          <button id="build-clear-btn" class="btn btn-secondary btn-sm" type="button">Очистить</button>
+          <button id="build-save-btn" class="btn btn-secondary btn-sm" type="button">Сохранить</button>
+          <button id="build-load-btn" class="btn btn-secondary btn-sm" type="button">Загрузить</button>
+          <button id="build-clear-btn" class="btn btn-ghost btn-sm" type="button">Очистить</button>
+          <input id="build-file-input" type="file" accept="application/json" hidden />
         </div>
       </header>
 
@@ -160,6 +163,24 @@
                 </div>
               </div>
             </div>
+
+            <div class="build-block">
+              <div class="build-block__head">
+                <div>
+                  <div class="build-block__eyebrow">Бусты</div>
+                  <h3 class="build-block__title">Усиления / расходники</h3>
+                </div>
+                <div class="build-block__head-actions">
+                  <span id="boosts-count-badge" class="build-badge">0</span>
+                  <button id="boost-add-btn" class="btn btn-secondary btn-sm" type="button">Добавить</button>
+                  <button id="boost-clear-btn" class="btn btn-ghost btn-sm" type="button">Убрать все</button>
+                </div>
+              </div>
+              <div id="boosts-list" class="boosts-list">
+                <div class="build-empty-state">Бусты не выбраны.</div>
+              </div>
+            </div>
+
           </div>
 
           <aside class="builds-right">
@@ -204,9 +225,6 @@
         <span class="site-footer__note">неофициальный фан-инструмент</span>
       </div>
       <div class="site-footer__links">
-        <span class="site-footer__label">Источники иконок/данных:</span>
-        <a class="site-footer__link" href="https://lunar-zone.ru/calculator" target="_blank" rel="noopener noreferrer">lunar-zone.ru</a>
-        <span class="site-footer__dot" aria-hidden="true"></span>
         <a class="site-footer__link" href="https://stalzone.wiki/" target="_blank" rel="noopener noreferrer">stalzone.wiki</a>
       </div>
     </footer>
