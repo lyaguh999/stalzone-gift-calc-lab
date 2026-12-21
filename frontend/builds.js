@@ -708,7 +708,7 @@
     els.pickerList.innerHTML = limited.map((it) => {
       const name = it.name || it.id;
       const icon = kind === 'boost' ? (it.icon || '') : iconUrl(it.icon);
-      const rColor = kind === 'boost' ? ((it.color && it.color !== 'DEFAULT') ? (rankColor(it.color) || '#9a9a9a') : ({food:'#7fb07a',drink:'#7aa7c7',medicine:'#c78a8a'}[it.category] || '#9a9a9a')) : rankColor(it.color);
+      const rColor = kind === 'boost' ? '#bdbdbd' : rankColor(it.color);
       const rank = kind === 'boost' ? ({food:'Еда',drink:'Напиток',medicine:'Медицина'}[it.category] || '') : rankLabel(it.color);
       const sub = kind === 'artifact' ? (ART_CATEGORY_LABELS[it.category] || it.category || '')
         : kind === 'boost' ? ({food:'Еда',drink:'Напиток',medicine:'Медицина'}[it.category] || '')
@@ -820,11 +820,10 @@
       return;
     }
     els.boostsList.innerHTML = list.map((b, i) => {
-      const rColor = (b.color && b.color !== 'DEFAULT') ? (rankColor(b.color) || '#9a9a9a') : ({food:'#7fb07a',drink:'#7aa7c7',medicine:'#c78a8a'}[b.category] || '#9a9a9a');
       return `
-      <div class="boost-chip" title="${escapeHtml(b.name)}" style="border-color:${escapeHtml(rColor)}66;">
-        <span class="boost-chip__icon" style="filter: drop-shadow(0 0 6px ${escapeHtml(rColor)}33);">${b.icon ? `<img src="${escapeHtml(b.icon)}" alt="" loading="lazy" />` : ''}</span>
-        <span class="boost-chip__name" style="color:${escapeHtml(rColor)}">${escapeHtml(b.name)}</span>
+      <div class="boost-chip" title="${escapeHtml(b.name)}">
+        <span class="boost-chip__icon">${b.icon ? `<img src="${escapeHtml(b.icon)}" alt="" loading="lazy" />` : ''}</span>
+        <span class="boost-chip__name">${escapeHtml(b.name)}</span>
         <button type="button" class="boost-chip__remove" data-remove-boost="${i}" aria-label="Убрать">×</button>
       </div>`;
     }).join('');
