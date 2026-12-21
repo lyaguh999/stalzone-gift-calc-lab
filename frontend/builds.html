@@ -266,7 +266,17 @@
         <input id="picker-search" class="picker-search" type="search" placeholder="Поиск по названию..." autocomplete="off" />
         <div id="picker-filters" class="picker-filters"></div>
       </div>
-      <div id="picker-list" class="picker-list" aria-live="polite"></div>
+      <div class="picker-split" id="picker-split">
+        <div class="picker-split__left">
+          <div id="picker-list" class="picker-list" aria-live="polite"></div>
+        </div>
+        <div class="picker-split__right" id="picker-detail">
+          <div class="picker-detail-empty">Выберите предмет слева</div>
+        </div>
+      </div>
+      <div class="picker-modal__footer" id="picker-footer" style="display:none">
+        <button id="picker-select-btn" class="btn btn-primary picker-select-btn" type="button" disabled>Выбрать артефакт</button>
+      </div>
     </div>
   </div>
 

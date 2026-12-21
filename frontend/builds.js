@@ -54,7 +54,7 @@
     armor: null,          // { item, detail, level }
     artifacts: [],        // [{ item, detail, level, quality }]
     boosts: [],           // [{ id, name, icon, category }]
-    picker: { kind: null, slotIndex: null, filter: 'all' },
+    picker: { kind: null, slotIndex: null, filter: 'all', selectedId: null },
   };
 
   const $ = (id) => document.getElementById(id);
@@ -101,6 +101,10 @@
     pickerFilters: $('picker-filters'),
     pickerList: $('picker-list'),
     pickerClose: $('picker-close'),
+    pickerSplit: $('picker-split'),
+    pickerDetail: $('picker-detail'),
+    pickerFooter: $('picker-footer'),
+    pickerSelectBtn: $('picker-select-btn'),
   };
 
   function escapeHtml(value) {
@@ -611,6 +615,7 @@
     state.picker.kind = kind;
     state.picker.slotIndex = typeof slotIndex === 'number' ? slotIndex : null;
     state.picker.filter = presetFilter || 'all';
+    state.picker.selectedId = null;
     els.pickerSearch.value = '';
     const titles = {
       container: ['Контейнер', 'Выберите контейнер'],
@@ -621,6 +626,12 @@
     const t = titles[kind] || ['Выбор', 'Выберите предмет'];
     els.pickerEyebrow.textContent = t[0];
     els.pickerTitle.textContent = t[1];
+    const isArtifact = kind === 'artifact';
+    els.pickerSplit.classList.toggle('is-detail-mode', isArtifact);
+    els.pickerFooter.style.display = isArtifact ? '' : 'none';
+    els.pickerSelectBtn.disabled = true;
+    els.pickerSelectBtn.textContent = 'Выбрать артефакт';
+    renderPickerDetail(null);
     renderPickerFilters();
     renderPickerList();
     els.pickerModal.classList.add('is-open');
@@ -635,13 +646,14 @@
     document.body.classList.remove('modal-open');
     state.picker.kind = null;
     state.picker.slotIndex = null;
+    state.picker.selectedId = null;
   }
 
   function getPickerItems() {
     const kind = state.picker.kind;
     if (kind === 'container') return state.catalog.containers;
     if (kind === 'armor') return state.catalog.armor;
-    if (kind === 'artifact') return state.catalog.artifacts;
+    if (kind === 'artifact') return (state.catalog.artifacts || []).filter((it) => !!it.category);
     if (kind === 'boost') return state.catalog.boosts;
     return [];
   }
@@ -702,6 +714,7 @@
     }
     if (!items.length) {
       els.pickerList.innerHTML = '<div class="picker-empty">Ничего не найдено.</div>';
+      if (kind === 'artifact') renderPickerDetail(null);
       return;
     }
     const limited = items.slice(0, 300);
@@ -713,8 +726,9 @@
       const sub = kind === 'artifact' ? (ART_CATEGORY_LABELS[it.category] || it.category || '')
         : kind === 'boost' ? ({food:'Еда',drink:'Напиток',medicine:'Медицина'}[it.category] || '')
         : (kind === 'container' ? (it.category === 'backpacks' ? 'Рюкзак' : 'Контейнер') : ( {combat:'Боевой',combined:'Комбинированный',scientist:'Научный',clothes:'Одежда'}[it.category] || ''));
+      const selected = kind === 'artifact' && state.picker.selectedId === it.id;
       return `
-        <button type="button" class="picker-item" data-pick-id="${escapeHtml(it.id)}" data-pick-kind="${escapeHtml(kind)}">
+        <button type="button" class="picker-item ${selected ? 'is-selected' : ''}" data-pick-id="${escapeHtml(it.id)}" data-pick-kind="${escapeHtml(kind)}">
           <span class="picker-item__icon" style="--rank-color:${escapeHtml(rColor)}; border-color:${escapeHtml(rColor)}88; box-shadow:0 0 0 1px ${escapeHtml(rColor)}55;">
             ${icon ? `<img src="${escapeHtml(icon)}" alt="" loading="lazy" />` : '<span class="build-empty-icon">?</span>'}
           </span>
@@ -725,6 +739,117 @@
           <span class="picker-item__rank" style="color:${escapeHtml(rColor)}">${escapeHtml(shortRank(it.color))}</span>
         </button>`;
     }).join('') + (items.length > limited.length ? `<div class="picker-empty">Показаны первые ${limited.length} из ${items.length}. Уточните поиск.</div>` : '');
+  }
+
+  function formatPrimaryStat(stat) {
+    if (stat.formatted) return stat.formatted;
+    const min = Number(stat.min);
+    const max = Number(stat.max);
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return '—';
+    const fmt = (v) => {
+      const a = Math.abs(v);
+      const s = (a >= 100 ? a.toFixed(0) : a >= 10 ? a.toFixed(1) : a.toFixed(2)).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+      return (v < 0 ? '-' : '') + s;
+    };
+    if (Math.abs(min - max) < 0.0001) return fmt(max);
+    return fmt(min) + ' … ' + fmt(max);
+  }
+
+  function formatSecondaryStat(stat) {
+    const min = Number(stat.min);
+    const max = Number(stat.max);
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return '—';
+    const unit = stat.isPercent ? '%' : '';
+    const fmt = (v) => {
+      const a = Math.abs(v);
+      const s = (a >= 100 ? a.toFixed(0) : a >= 10 ? (Number.isInteger(a) ? String(a) : a.toFixed(1)) : a.toFixed(2)).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+      const sign = v > 0 ? '+' : (v < 0 ? '-' : '');
+      return sign + s + unit;
+    };
+    if (Math.abs(min - max) < 0.0001) return fmt(max);
+    // show as range
+    const fmtNoSign = (v) => {
+      const a = Math.abs(v);
+      const s = (a >= 100 ? a.toFixed(0) : a >= 10 ? (Number.isInteger(a) ? String(a) : a.toFixed(1)) : a.toFixed(2)).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+      return (v < 0 ? '-' : '') + s;
+    };
+    const sign = (min > 0 || max > 0) ? '+' : '';
+    return sign + fmtNoSign(min) + ' … ' + fmtNoSign(max) + unit;
+  }
+
+  function renderPickerDetail(item) {
+    if (!els.pickerDetail) return;
+    if (state.picker.kind !== 'artifact') {
+      els.pickerDetail.innerHTML = '<div class="picker-detail-empty">Выберите предмет слева</div>';
+      return;
+    }
+    if (!item) {
+      els.pickerDetail.innerHTML = '<div class="picker-detail-empty">Выберите артефакт слева</div>';
+      els.pickerSelectBtn.disabled = true;
+      return;
+    }
+    const rColor = rankColor(item.color);
+    const icon = iconUrl(item.icon);
+    const cat = ART_CATEGORY_LABELS[item.category] || item.category || '';
+    let statsHtml = '';
+    if (item._detail) {
+      const detail = item._detail;
+      const primary = extractArtifactPrimary(detail);
+      const secondary = extractArtifactSecondary(detail);
+      const rows = [];
+      for (const st of primary) {
+        const val = formatPrimaryStat(st);
+        rows.push(`<div class="picker-detail-stat"><span class="picker-detail-stat__label">${escapeHtml(st.name)}</span><span class="picker-detail-stat__value is-pos">${escapeHtml(val)}</span></div>`);
+      }
+      for (const st of secondary) {
+        const val = formatSecondaryStat(st);
+        const cls = st.isPositive ? 'is-pos' : 'is-neg';
+        rows.push(`<div class="picker-detail-stat"><span class="picker-detail-stat__label">${escapeHtml(st.name)}</span><span class="picker-detail-stat__value ${cls}">${escapeHtml(val)}</span></div>`);
+      }
+      statsHtml = rows.length ? `<div class="picker-detail-stats">${rows.join('')}</div>` : '<div class="picker-detail-empty">Нет данных по характеристикам</div>';
+    } else {
+      statsHtml = '<div class="picker-detail-empty">Загрузка характеристик...</div>';
+    }
+    els.pickerDetail.innerHTML = `
+      <div class="picker-detail">
+        <div class="picker-detail__top">
+          <div class="picker-detail__icon" style="--rank-color:${escapeHtml(rColor)}; border-color:${escapeHtml(rColor)}88;">
+            ${icon ? `<img src="${escapeHtml(icon)}" alt="" />` : '<span class="build-empty-icon">?</span>'}
+          </div>
+          <div class="picker-detail__meta">
+            <div class="picker-detail__name" style="color:${escapeHtml(rColor)}">${escapeHtml(item.name || item.id)}</div>
+            <div class="picker-detail__sub">${escapeHtml(cat)}${cat && rankLabel(item.color) ? ' · ' : ''}${escapeHtml(rankLabel(item.color))}</div>
+          </div>
+        </div>
+        <div class="picker-detail__section-title">Характеристики</div>
+        ${statsHtml}
+      </div>`;
+    els.pickerSelectBtn.disabled = false;
+  }
+
+  async function selectPickerItem(id) {
+    const kind = state.picker.kind;
+    const item = getPickerItems().find((x) => x.id === id);
+    if (!item) return;
+    state.picker.selectedId = id;
+    renderPickerList();
+    if (kind === 'artifact') {
+      // show loading detail then fetch
+      renderPickerDetail(item);
+      try {
+        if (!item._detail) {
+          const detail = await fetchJson(dataUrl(item.data));
+          item._detail = detail;
+        }
+        // only render if still selected
+        if (state.picker.selectedId === id) renderPickerDetail(item);
+      } catch (e) {
+        if (state.picker.selectedId === id) {
+          els.pickerDetail.innerHTML = '<div class="picker-detail-empty">Не удалось загрузить характеристики</div>';
+          els.pickerSelectBtn.disabled = false;
+        }
+      }
+    }
   }
 
   function shortRank(color) {
@@ -890,10 +1015,20 @@
       }
       const pickBtn = e.target.closest('[data-pick-id]');
       if (pickBtn) {
-        pickItem(pickBtn.getAttribute('data-pick-id'));
+        const id = pickBtn.getAttribute('data-pick-id');
+        if (state.picker.kind === 'artifact') {
+          selectPickerItem(id);
+        } else {
+          pickItem(id);
+        }
       }
     });
     els.pickerSearch.addEventListener('input', renderPickerList);
+    els.pickerSelectBtn.addEventListener('click', () => {
+      if (state.picker.kind === 'artifact' && state.picker.selectedId) {
+        pickItem(state.picker.selectedId);
+      }
+    });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && els.pickerModal.classList.contains('is-open')) closePicker();
     });
