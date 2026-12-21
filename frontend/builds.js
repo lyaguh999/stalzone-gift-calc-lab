@@ -874,13 +874,12 @@
           </div>
           <button class="artifact-row__remove" type="button" data-action="remove-artifact" data-index="${index}" aria-label="Убрать артефакт">×</button>
         </div>
-        <div class="artifact-row__quality" role="group" aria-label="Качество и редкость">
-          <span class="artifact-quality-head"><span class="artifact-quality-head__label">Качество:</span> <span class="artifact-quality-head__value">${escapeHtml(formatQualityValue(quality))}%</span></span>
-          <div class="artifact-quality-presets">
+        <div class="artifact-row__sub">
+          <div class="artifact-quality-presets" role="group" aria-label="Качество и редкость">
             ${rarityChips}
           </div>
+          ${extrasHtml}
         </div>
-        ${extrasHtml}
       </div>`;
   }
 
