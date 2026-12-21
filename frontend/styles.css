@@ -1844,14 +1844,14 @@ select:focus {
 
 .build-kv-list { display:flex; flex-direction:column; gap:2px; min-width:0; }
 .build-kv {
-  display:flex; align-items:baseline; justify-content:space-between; gap:8px;
+  display:flex; align-items:flex-start; justify-content:space-between; gap:8px;
   padding: 2px 0;
   border-bottom: none;
   min-width:0;
 }
 .build-kv:last-child { border-bottom: 0; padding-bottom: 0; }
-.build-kv__k { color: #bcbcbc; font-size: 0.76rem; line-height: 1.3; min-width:0; overflow:hidden; text-overflow:ellipsis; }
-.build-kv__v { color: #f2f2f2; font-size: 0.8rem; font-weight: 700; text-align:right; white-space:nowrap; flex:0 0 auto; }
+.build-kv__k { color: #bcbcbc; font-size: 0.76rem; line-height: 1.3; min-width:0; flex: 1 1 auto; }
+.build-kv__v { color: #f2f2f2; font-size: 0.8rem; font-weight: 700; text-align:right; white-space:normal; overflow-wrap:anywhere; flex:0 1 auto; min-width:0; }
 .build-empty-note { color: #a0a0a0; font-size: 0.82rem; padding: 6px 0; }
 .build-empty-state {
   padding: 22px 16px; border-radius: 12px; text-align:center;
