@@ -744,6 +744,8 @@
     if (!c) {
       els.containerName.textContent = 'Не выбран';
       els.containerName.style.color = '';
+      els.containerPickBtn.textContent = 'Выбрать контейнер';
+      els.containerClearBtn.hidden = true;
       els.containerIconWrap.innerHTML = containerSilhouetteHtml();
       els.containerIconWrap.style.borderColor = '';
       els.containerIconWrap.style.boxShadow = '';
@@ -766,8 +768,10 @@
     const { item, detail } = c;
     const name = getRuName(detail) || item.name;
     const rColor = rankColor(item.color);
-    els.containerName.textContent = name;
+    els.containerName.textContent = name.replace(/^Контейнер\s+/i, '');
     els.containerName.style.color = rColor;
+    els.containerPickBtn.textContent = 'Сменить';
+    els.containerClearBtn.hidden = false;
     els.containerIconWrap.innerHTML = `<img src="${escapeHtml(iconUrl(item.icon))}" alt="${escapeHtml(name)}" class="build-item-icon" loading="lazy" />`;
     els.containerIconWrap.style.borderColor = rColor;
     els.containerIconWrap.style.boxShadow = `0 0 0 1px ${rColor}, 0 0 14px ${rColor}22`;
@@ -891,11 +895,13 @@
 
   function renderArmor() {
     const a = state.armor;
+    const prevDetailsOpen = !!els.armorStats.querySelector('.armor-stats-details[open]');
     if (!a) {
       els.armorName.textContent = 'Не выбрана';
       els.armorName.style.color = '';
       els.armorIconWrap.innerHTML = armorSilhouetteHtml();
       els.armorPickBtn.textContent = 'Выбрать броню';
+      els.armorClearBtn.hidden = true;
       els.armorIconWrap.style.borderColor = '';
       els.armorIconWrap.style.boxShadow = '';
       els.armorVisual.style.borderColor = '';
@@ -916,6 +922,7 @@
     const aColor = rankColor(a.item.color);
     els.armorName.textContent = name;
     els.armorPickBtn.textContent = 'Сменить';
+    els.armorClearBtn.hidden = false;
     els.armorName.style.color = aColor;
     els.armorIconWrap.innerHTML = `<img src="${escapeHtml(iconUrl(a.item.icon))}" alt="${escapeHtml(name)}" class="build-item-icon" loading="lazy" />`;
     els.armorIconWrap.style.borderColor = aColor;
@@ -939,13 +946,14 @@
     if (!stats.length) {
       els.armorStats.innerHTML = '<div class="build-empty-note">Нет характеристик.</div>';
     } else {
-      els.armorStats.innerHTML = stats.map((s) => {
+      const rows = stats.map((s) => {
         const v = s.value;
         const num = typeof v === 'number' ? v : null;
         const color = statColor(s.name, num == null ? 0 : num, s.color);
         const display = s.formatted || (num == null ? '—' : formatSigned(num, /%/.test(String(s.formatted || '')) || isPercentLikeArmor(s.name)));
         return `<div class="build-kv"><span class="build-kv__k">${escapeHtml(s.name)}</span><span class="build-kv__v" style="color:${escapeHtml(color)}">${escapeHtml(display)}</span></div>`;
       }).join('');
+      els.armorStats.innerHTML = `<details class="armor-stats-details"${prevDetailsOpen ? ' open' : ''}><summary class="armor-stats-details__summary"><span>Характеристики<span class="armor-stats-details__count">${stats.length}</span></span></summary><div class="armor-stats-grid">${rows}</div></details>`;
     }
     renderTotals();
   }
