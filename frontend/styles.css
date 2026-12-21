@@ -1196,12 +1196,29 @@ select:focus {
 
 /* Desktop: fit the whole app into one viewport without page scrolling */
 @media (min-width: 921px) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
   .app-shell {
     height: 100vh;
     height: 100dvh;
     padding: 10px 20px 8px;
     gap: 8px;
-    overflow: hidden;
+    overflow: visible;
+    transition: padding-left 0.2s ease;
+  }
+
+  /* When slot popups are visible outside the left card, reserve just enough
+     space in the left gutter; on wide screens the natural margin already fits. */
+  body.slots-visible {
+    --slots-w: clamp(168px, 15.5vw, 200px);
+  }
+
+  body.slots-visible .app-shell {
+    padding-left: max(20px, calc(var(--slots-w) + 13px - max(0px, (100vw - 1220px) / 2)));
   }
 
   /* Top row: compact header and banner (equal height, 50/50) */
@@ -1278,11 +1295,9 @@ select:focus {
   .left-column {
     min-height: 0;
     gap: 8px;
-    overflow-y: auto;
-    overflow-x: hidden;
+    overflow: visible;
     padding-top: 6px;
     margin-top: -6px;
-    scrollbar-width: thin;
   }
 
   .card {
@@ -1322,31 +1337,21 @@ select:focus {
     flex: 1 1 auto;
     min-height: 120px;
     padding: 10px;
-    transition: border-color 0.15s ease, background 0.15s ease, padding-left 0.2s ease;
-  }
-
-  /* When slot popups are visible, reserve the left strip for them and keep the
-     screenshot preview centered in the remaining area on the right. */
-  .drop-area.has-slots .drop-zone {
-    padding-left: calc(min(248px, 48%) + 18px);
-  }
-
-  .drop-area.has-slots.slots-collapsed .drop-zone {
-    padding-left: 10px;
   }
 
   .preview-container img {
     max-height: clamp(150px, calc(100dvh - 470px), 360px);
   }
 
-  /* Floating slot popups over the left side of the screenshot area.
+  /* Floating slot popups outside the screenshot card, in the left gutter.
      Absolutely positioned so they never push the layout or cause page scrolling. */
   .slots-popup {
     position: absolute;
-    left: 8px;
-    top: 8px;
-    bottom: 8px;
-    width: min(248px, 48%);
+    left: auto;
+    right: calc(100% + 20px);
+    top: 0;
+    bottom: 0;
+    width: var(--slots-w, 200px);
     z-index: 6;
     gap: 5px;
     padding: 6px;
@@ -1360,7 +1365,7 @@ select:focus {
   .slots-popup.is-collapsed {
     bottom: auto;
     width: auto;
-    max-width: calc(100% - 16px);
+    max-width: var(--slots-w, 200px);
     padding: 4px 8px;
   }
 
@@ -1531,10 +1536,13 @@ select:focus {
     text-overflow: ellipsis;
   }
 
+  /* Stack the note under the price so the row stays narrow enough for the
+     info line ("name + lots/sales") to fit on one line when the slot gutter
+     narrows the calculator card. */
   .market-row-price-wrap {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 5px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
   }
 
   .market-row-price {

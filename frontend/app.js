@@ -222,6 +222,7 @@
     els.reviewBadge.removeAttribute("title");
     els.slotsTitle.textContent = "Слоты";
     els.dropArea.classList.remove("has-slots");
+    document.body.classList.remove("slots-visible");
     setSlotsCollapsed(false);
   }
 
@@ -318,10 +319,12 @@
       els.slotMarkers.innerHTML = "";
       els.slotMarkers.classList.add("hidden");
       els.dropArea.classList.remove("has-slots");
+      document.body.classList.remove("slots-visible");
       return;
     }
 
     els.dropArea.classList.add("has-slots");
+    document.body.classList.add("slots-visible");
     setSlotsCollapsed(false);
     els.slotsSection.classList.remove("hidden");
     els.slotsTitle.textContent = `Слоты: ${detectedSlots.length}`;
