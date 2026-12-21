@@ -2429,13 +2429,13 @@ body.modal-open { overflow: hidden; }
 .artifact-row.artifact-row--filled:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--art-rarity) 55%, transparent), 0 0 14px color-mix(in srgb, var(--art-rarity) 16%, transparent); }
 .picker-select-btn { min-width: 190px; font-weight: 700; }
 
-/* Artifact quick level buttons (presets on top, compact stepper below) */
-.artifact-level-wrap { display:flex; flex-direction:column; align-items:flex-end; gap:2px; flex-wrap:nowrap; }
-.artifact-quick-levels { display:flex; align-items:center; gap:3px; flex-wrap:nowrap; }
-.artifact-stepper { gap:3px; flex-wrap:nowrap; }
-.artifact-level-wrap .artifact-stepper .sharpen-btn { width: 18px; height: 18px; border-radius: 5px; font-size: 0.72rem; line-height: 1; padding: 0; }
-.artifact-level-wrap .artifact-stepper .sharpen-level { min-width: 22px; font-size: 0.64rem; line-height: 18px; }
-.sharpen-quick__btn--sm { min-width: 28px; height: 24px; padding: 0 4px; font-size: 0.68rem; border-radius: 7px; line-height: 1; }
+/* Artifact level controls (stepper on top, small presets centered below) */
+.artifact-level-wrap { display:flex; flex-direction:column; align-items:center; gap:3px; flex-wrap:nowrap; }
+.artifact-quick-levels { display:flex; align-items:center; justify-content:center; gap:3px; flex-wrap:nowrap; }
+.artifact-stepper { gap:4px; flex-wrap:nowrap; align-items:center; justify-content:center; }
+.artifact-level-wrap .artifact-stepper .sharpen-btn { width: 24px; height: 24px; border-radius: 6px; font-size: 0.86rem; line-height: 1; padding: 0; }
+.artifact-level-wrap .artifact-stepper .sharpen-level { min-width: 30px; font-size: 0.78rem; line-height: 24px; text-align:center; }
+.sharpen-quick__btn--sm { min-width: 28px; height: 20px; padding: 0 4px; font-size: 0.62rem; border-radius: 6px; line-height: 1; }
 @media (max-width: 640px) {
   .artifact-level-wrap { align-items: flex-start; }
 }
