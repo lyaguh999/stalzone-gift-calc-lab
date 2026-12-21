@@ -169,9 +169,34 @@
                 </div>
                 <div class="build-block__head-actions">
                   <span id="boosts-count-badge" class="build-badge">0</span>
-                  <button id="boost-add-btn" class="btn btn-secondary btn-sm" type="button">Добавить</button>
                   <button id="boost-clear-btn" class="btn btn-ghost btn-sm" type="button">Убрать все</button>
                 </div>
+              </div>
+              <div class="boost-cats" id="boost-cats">
+                <button type="button" class="boost-cat-btn is-active" data-boost-cat="all" title="Все">
+                  <span class="boost-cat-btn__icon">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg>
+                  </span>
+                  <span class="boost-cat-btn__label">Все</span>
+                </button>
+                <button type="button" class="boost-cat-btn" data-boost-cat="food" title="Еда">
+                  <span class="boost-cat-btn__icon">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3v7M5 3v4a2 2 0 1 0 4 0V3M11 7h6M14 3v8M17 3v8M14 11v10M7 10v11"/></svg>
+                  </span>
+                  <span class="boost-cat-btn__label">Еда</span>
+                </button>
+                <button type="button" class="boost-cat-btn" data-boost-cat="drink" title="Напитки">
+                  <span class="boost-cat-btn__icon">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3h8l-1 16H9L8 3Z"/><path d="M9 8h6"/></svg>
+                  </span>
+                  <span class="boost-cat-btn__label">Напитки</span>
+                </button>
+                <button type="button" class="boost-cat-btn" data-boost-cat="medicine" title="Медицина">
+                  <span class="boost-cat-btn__icon">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"/></svg>
+                  </span>
+                  <span class="boost-cat-btn__label">Медицина</span>
+                </button>
               </div>
               <div id="boosts-list" class="boosts-list">
                 <div class="build-empty-state">Бусты не выбраны.</div>

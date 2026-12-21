@@ -92,8 +92,8 @@
     buildClearBtn: $('build-clear-btn'),
     boostsList: $('boosts-list'),
     boostsCountBadge: $('boosts-count-badge'),
-    boostAddBtn: $('boost-add-btn'),
     boostClearBtn: $('boost-clear-btn'),
+    boostCats: $('boost-cats'),
     pickerModal: $('picker-modal'),
     pickerTitle: $('picker-title'),
     pickerEyebrow: $('picker-eyebrow'),
@@ -803,13 +803,15 @@
       els.boostsList.innerHTML = '<div class="build-empty-state">Бусты не выбраны.</div>';
       return;
     }
-    els.boostsList.innerHTML = list.map((b, i) => `
-      <div class="boost-chip" title="${escapeHtml(b.name)}">
-        <span class="boost-chip__icon">${b.icon ? `<img src="${escapeHtml(b.icon)}" alt="" loading="lazy" />` : ''}</span>
-        <span class="boost-chip__name">${escapeHtml(b.name)}</span>
+    els.boostsList.innerHTML = list.map((b, i) => {
+      const rColor = (b.color && b.color !== 'DEFAULT') ? (rankColor(b.color) || '#9a9a9a') : ({food:'#7fb07a',drink:'#7aa7c7',medicine:'#c78a8a'}[b.category] || '#9a9a9a');
+      return `
+      <div class="boost-chip" title="${escapeHtml(b.name)}" style="border-color:${escapeHtml(rColor)}66;">
+        <span class="boost-chip__icon" style="filter: drop-shadow(0 0 6px ${escapeHtml(rColor)}33);">${b.icon ? `<img src="${escapeHtml(b.icon)}" alt="" loading="lazy" />` : ''}</span>
+        <span class="boost-chip__name" style="color:${escapeHtml(rColor)}">${escapeHtml(b.name)}</span>
         <button type="button" class="boost-chip__remove" data-remove-boost="${i}" aria-label="Убрать">×</button>
-      </div>
-    `).join('');
+      </div>`;
+    }).join('');
   }
 
   // ---------- Events ----------
@@ -845,7 +847,13 @@
       renderBoosts();
     });
 
-    els.boostAddBtn.addEventListener('click', () => openPicker('boost'));
+    els.boostCats.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-boost-cat]');
+      if (!btn) return;
+      const cat = btn.getAttribute('data-boost-cat') || 'all';
+      els.boostCats.querySelectorAll('.boost-cat-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+      openPicker('boost', null, cat);
+    });
     els.boostClearBtn.addEventListener('click', () => { state.boosts = []; renderBoosts(); });
     els.boostsList.addEventListener('click', (e) => {
       const rm = e.target.closest('[data-remove-boost]');

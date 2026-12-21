@@ -2223,3 +2223,17 @@ body.modal-open { overflow: hidden; }
 
 
 .sharpen-level { min-width: 32px; text-align:center; font-size: 0.8rem; font-weight: 700; color: #f2f2f2; font-variant-numeric: tabular-nums; line-height: 28px; }
+
+/* Boost category icon buttons */
+.boost-cats { display:flex; flex-wrap:wrap; gap:8px; margin-bottom: 10px; }
+.boost-cat-btn {
+  display:inline-flex; align-items:center; gap:8px;
+  min-height: 38px; padding: 6px 10px;
+  border-radius: 10px; border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.03); color:#d8d8d8; cursor:pointer;
+  transition: background .15s ease, border-color .15s ease, transform .12s ease;
+}
+.boost-cat-btn:hover { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.2); }
+.boost-cat-btn.is-active { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.28); color:#fff; }
+.boost-cat-btn__icon { width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; color:inherit; }
+.boost-cat-btn__label { font-size: 0.76rem; font-weight: 700; }
