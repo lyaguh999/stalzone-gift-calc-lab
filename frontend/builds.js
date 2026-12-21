@@ -731,12 +731,20 @@
     return idx === -1 ? 9999 : idx;
   }
 
+  function armorSilhouetteHtml() {
+    return '<svg class="build-empty-silhouette" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19 6h8v2c0 3 2 5 5 5s5-2 5-5V6h8c2 0 3 1 3 3v6l5 3v10l-5 2v23c0 3-2 5-5 5H21c-3 0-5-2-5-5V30l-5-2V18l5-3V9c0-2 1-3 3-3Z"/><path fill="#000" opacity=".28" d="M23 32h18v9H23zm0 13h18v6H23z"/></svg>';
+  }
+
+  function containerSilhouetteHtml() {
+    return '<svg class="build-empty-silhouette" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M12 12h40l4 8v30c0 2-2 4-4 4H12c-2 0-4-2-4-4V20l4-8Zm2.5 5-2 4h39l-2-4H14.5ZM14 25h10v6H14Zm14 0h8v6h-8Zm12 0h10v6H40ZM14 35h10v6H14Zm14 0h8v6h-8Zm12 0h10v6H40ZM14 45h10v6H14Zm14 0h8v6h-8Zm12 0h10v6H40Z"/></svg>';
+  }
+
   function renderContainer() {
     const c = state.container;
     if (!c) {
       els.containerName.textContent = 'Не выбран';
       els.containerName.style.color = '';
-      els.containerIconWrap.innerHTML = '<span class="build-empty-icon">?</span>';
+      els.containerIconWrap.innerHTML = containerSilhouetteHtml();
       els.containerIconWrap.style.borderColor = '';
       els.containerIconWrap.style.boxShadow = '';
       els.containerVisual.style.borderColor = '';
@@ -886,7 +894,8 @@
     if (!a) {
       els.armorName.textContent = 'Не выбрана';
       els.armorName.style.color = '';
-      els.armorIconWrap.innerHTML = '<span class="build-empty-icon">+</span>';
+      els.armorIconWrap.innerHTML = armorSilhouetteHtml();
+      els.armorPickBtn.textContent = 'Выбрать броню';
       els.armorIconWrap.style.borderColor = '';
       els.armorIconWrap.style.boxShadow = '';
       els.armorVisual.style.borderColor = '';
@@ -906,6 +915,7 @@
     const name = getRuName(a.detail) || a.item.name;
     const aColor = rankColor(a.item.color);
     els.armorName.textContent = name;
+    els.armorPickBtn.textContent = 'Сменить';
     els.armorName.style.color = aColor;
     els.armorIconWrap.innerHTML = `<img src="${escapeHtml(iconUrl(a.item.icon))}" alt="${escapeHtml(name)}" class="build-item-icon" loading="lazy" />`;
     els.armorIconWrap.style.borderColor = aColor;

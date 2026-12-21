@@ -70,38 +70,84 @@
           <p>Выберите контейнер, броню и артефакты. Нажмите на слот, чтобы выбрать предмет.</p>
         </div>
 
-        <div class="builds-layout">
-          <div class="builds-left">
-            <div class="build-block">
-              <div class="build-block__head">
-                <div>
-                  <div class="build-block__eyebrow">Контейнер</div>
-                  <h3 id="container-name" class="build-block__title">Не выбран</h3>
-                </div>
-                <div class="build-block__head-actions">
-                  <span id="container-slots-badge" class="build-badge">0 / 0</span>
-                  <button id="container-pick-btn" class="btn btn-secondary btn-sm" type="button">Сменить</button>
-                  <button id="container-clear-btn" class="btn btn-ghost btn-sm" type="button" aria-label="Убрать контейнер">Убрать</button>
-                </div>
+        <div class="builds-top-pair">
+          <div class="build-block build-block--container">
+            <div class="build-block__head">
+              <div>
+                <div class="build-block__eyebrow">Контейнер</div>
+                <h3 id="container-name" class="build-block__title">Не выбран</h3>
               </div>
-              <div class="build-container-row">
-                <button id="container-visual" class="build-container-visual" type="button" aria-label="Выбрать контейнер">
-                  <span id="container-icon-wrap" class="build-container-visual__icon">
-                    <span class="build-empty-icon">?</span>
-                  </span>
-                  <span class="build-container-visual__meta">
-                    <span id="container-rank" class="build-rank-pill">—</span>
-                    <span id="container-capacity" class="build-container-visual__cap">Слотов для артефактов: 0</span>
-                  </span>
-                </button>
-                <div id="container-stats" class="build-kv-list build-kv-list--container">
-                  <div class="build-kv"><span class="build-kv__k">Внутренняя защита</span><span class="build-kv__v">—</span></div>
-                  <div class="build-kv"><span class="build-kv__k">Эффективность</span><span class="build-kv__v">—</span></div>
-                  <div class="build-kv"><span class="build-kv__k">Вес</span><span class="build-kv__v">—</span></div>
+              <div class="build-block__head-actions">
+                <span id="container-slots-badge" class="build-badge">0 / 0</span>
+                <button id="container-pick-btn" class="btn btn-secondary btn-sm" type="button">Сменить</button>
+                <button id="container-clear-btn" class="btn btn-ghost btn-sm" type="button" aria-label="Убрать контейнер">Убрать</button>
+              </div>
+            </div>
+            <div class="build-container-row">
+              <button id="container-visual" class="build-container-visual" type="button" aria-label="Выбрать контейнер">
+                <span id="container-icon-wrap" class="build-container-visual__icon">
+                  <span class="build-empty-icon">?</span>
+                </span>
+                <span class="build-container-visual__meta">
+                  <span id="container-rank" class="build-rank-pill">—</span>
+                  <span id="container-capacity" class="build-container-visual__cap">Слотов для артефактов: 0</span>
+                </span>
+              </button>
+              <div id="container-stats" class="build-kv-list build-kv-list--container">
+                <div class="build-kv"><span class="build-kv__k">Внутренняя защита</span><span class="build-kv__v">—</span></div>
+                <div class="build-kv"><span class="build-kv__k">Эффективность</span><span class="build-kv__v">—</span></div>
+                <div class="build-kv"><span class="build-kv__k">Вес</span><span class="build-kv__v">—</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="build-block build-block--armor">
+            <div class="build-block__head">
+              <div>
+                <div class="build-block__eyebrow">Броня</div>
+                <h3 id="armor-name" class="build-block__title">Не выбрана</h3>
+              </div>
+              <div class="build-block__head-actions">
+                <button id="armor-pick-btn" class="btn btn-secondary btn-sm" type="button">Выбрать броню</button>
+                <button id="armor-clear-btn" class="btn btn-ghost btn-sm" type="button" aria-label="Убрать броню">Убрать</button>
+              </div>
+            </div>
+            <div class="build-armor-row">
+              <button id="armor-visual" class="build-armor-visual" type="button" aria-label="Выбрать броню">
+                <span id="armor-icon-wrap" class="build-armor-visual__icon">
+                  <span class="build-empty-icon">+</span>
+                </span>
+                <span class="build-armor-visual__meta">
+                  <span id="armor-rank" class="build-rank-pill">—</span>
+                  <span id="armor-class" class="build-container-visual__cap">Класс: —</span>
+                </span>
+              </button>
+              <div class="build-armor-controls">
+                <div class="sharpen-block">
+                  <div class="sharpen-block__label">Заточка брони</div>
+                  <div class="sharpen-controls">
+                    <button id="armor-level-minus" class="sharpen-btn" type="button" aria-label="Уменьшить заточку брони">−</button>
+                    <input id="armor-level-input" class="sharpen-input" type="number" min="0" max="15" value="0" inputmode="numeric" />
+                    <button id="armor-level-plus" class="sharpen-btn" type="button" aria-label="Увеличить заточку брони">+</button>
+                    <span id="armor-level-badge" class="sharpen-badge">+0</span>
+                  </div>
+                  <div class="sharpen-quick" id="armor-quick-levels" aria-label="Быстрая заточка брони">
+                    <button type="button" class="sharpen-quick__btn is-active" data-level="0">0</button>
+                    <button type="button" class="sharpen-quick__btn" data-level="5">+5</button>
+                    <button type="button" class="sharpen-quick__btn" data-level="10">+10</button>
+                    <button type="button" class="sharpen-quick__btn" data-level="15">+15</button>
+                  </div>
+                </div>
+                <div id="armor-stats" class="build-kv-list build-kv-list--armor">
+                  <div class="build-empty-note">Выберите броню, чтобы увидеть характеристики.</div>
                 </div>
               </div>
             </div>
+          </div>
+        </div>
 
+        <div class="builds-layout">
+          <div class="builds-left">
             <div class="build-block">
               <div class="build-block__head">
                 <div>
@@ -115,50 +161,6 @@
               </div>
               <div id="artifact-slots" class="artifact-slots">
                 <div class="build-empty-state">Сначала выберите контейнер.</div>
-              </div>
-            </div>
-
-            <div class="build-block">
-              <div class="build-block__head">
-                <div>
-                  <div class="build-block__eyebrow">Броня</div>
-                  <h3 id="armor-name" class="build-block__title">Не выбрана</h3>
-                </div>
-                <div class="build-block__head-actions">
-                  <button id="armor-pick-btn" class="btn btn-secondary btn-sm" type="button">Выбрать броню</button>
-                  <button id="armor-clear-btn" class="btn btn-ghost btn-sm" type="button" aria-label="Убрать броню">Убрать</button>
-                </div>
-              </div>
-              <div class="build-armor-row">
-                <button id="armor-visual" class="build-armor-visual" type="button" aria-label="Выбрать броню">
-                  <span id="armor-icon-wrap" class="build-armor-visual__icon">
-                    <span class="build-empty-icon">+</span>
-                  </span>
-                  <span class="build-armor-visual__meta">
-                    <span id="armor-rank" class="build-rank-pill">—</span>
-                    <span id="armor-class" class="build-container-visual__cap">Класс: —</span>
-                  </span>
-                </button>
-                <div class="build-armor-controls">
-                  <div class="sharpen-block">
-                    <div class="sharpen-block__label">Заточка брони</div>
-                    <div class="sharpen-controls">
-                      <button id="armor-level-minus" class="sharpen-btn" type="button" aria-label="Уменьшить заточку брони">−</button>
-                      <input id="armor-level-input" class="sharpen-input" type="number" min="0" max="15" value="0" inputmode="numeric" />
-                      <button id="armor-level-plus" class="sharpen-btn" type="button" aria-label="Увеличить заточку брони">+</button>
-                      <span id="armor-level-badge" class="sharpen-badge">+0</span>
-                    </div>
-                    <div class="sharpen-quick" id="armor-quick-levels" aria-label="Быстрая заточка брони">
-                      <button type="button" class="sharpen-quick__btn is-active" data-level="0">0</button>
-                      <button type="button" class="sharpen-quick__btn" data-level="5">+5</button>
-                      <button type="button" class="sharpen-quick__btn" data-level="10">+10</button>
-                      <button type="button" class="sharpen-quick__btn" data-level="15">+15</button>
-                    </div>
-                  </div>
-                  <div id="armor-stats" class="build-kv-list build-kv-list--armor">
-                    <div class="build-empty-note">Выберите броню, чтобы увидеть характеристики.</div>
-                  </div>
-                </div>
               </div>
             </div>
 
