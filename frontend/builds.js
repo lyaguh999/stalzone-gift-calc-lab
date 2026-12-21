@@ -30,6 +30,24 @@
     other_arts: 'Прочие',
   };
 
+  const ART_RARITIES = [
+    { key: 'common',      label: 'Обычный',      min: 85,  max: 100, quality: 100, color: '#9a9a9a' },
+    { key: 'uncommon',    label: 'Необычный',    min: 100, max: 115, quality: 115, color: '#4a9a5a' },
+    { key: 'special',     label: 'Особый',       min: 115, max: 130, quality: 130, color: '#3f8fd6' },
+    { key: 'rare',        label: 'Редкий',       min: 130, max: 145, quality: 145, color: '#9a5ad0' },
+    { key: 'exceptional', label: 'Исключительный',min: 145, max: 160, quality: 160, color: '#d07a2a' },
+    { key: 'legendary',   label: 'Легендарный',  min: 160, max: 175, quality: 175, color: '#d4b03a' },
+    { key: 'unique',      label: 'Уникальный',   min: 175, max: 190, quality: 190, color: '#d45a5a' },
+  ];
+
+  function rarityByQuality(q) {
+    const v = Number(q) || 100;
+    return ART_RARITIES.find(r => v <= r.max) || ART_RARITIES[ART_RARITIES.length - 1];
+  }
+  function rarityByKey(key) {
+    return ART_RARITIES.find(r => r.key === key) || ART_RARITIES[0];
+  }
+
   const state = {
     catalog: { containers: [], armor: [], artifacts: [] },
     container: null,      // { item, detail }
@@ -423,7 +441,7 @@
   function renderArtifactSlot(slot, index) {
     if (!slot || !slot.item) {
       return `
-        <div class="artifact-slot artifact-slot--empty">
+        <div class="artifact-slot artifact-slot--empty" data-drop-slot="${index}">
           <button class="artifact-slot__pick" type="button" data-action="pick-artifact" data-index="${index}">
             <span class="artifact-slot__empty-icon">+</span>
             <span class="artifact-slot__empty-text">Пустой слот</span>
@@ -435,38 +453,45 @@
     const icon = iconUrl(item.icon);
     const level = clamp(Number(slot.level) || 0, 0, 15);
     const quality = clamp(Number(slot.quality) || 100, 1, 200);
+    const artRarity = rarityByQuality(quality);
     const rColor = rankColor(item.color);
     const detail = slot.variantDetail || slot.detail;
     const primary = detail ? extractArtifactPrimary(detail) : [];
-    const statsHtml = primary.slice(0, 4).map((st) => {
+    const statsHtml = primary.slice(0, 3).map((st) => {
       const v = artifactComputedValue(st, quality);
       const color = statColor(st.name, v == null ? 0 : v, st.color);
       const isPct = /%/.test(st.formatted || '') || isPercentName(st.name);
       const txt = v == null ? (st.formatted || '—') : formatSigned(v, isPct);
       return `<div class="artifact-stat"><span class="artifact-stat__name">${escapeHtml(st.name)}</span><span class="artifact-stat__val" style="color:${escapeHtml(color)}">${escapeHtml(txt)}</span></div>`;
     }).join('');
-    const more = primary.length > 4 ? `<div class="artifact-stat artifact-stat--more">+ ещё ${primary.length - 4}</div>` : '';
+    const more = primary.length > 3 ? `<div class="artifact-stat artifact-stat--more">+ ещё ${primary.length - 3}</div>` : '';
+    const rarityOptions = ART_RARITIES.map((r) => `<option value="${r.key}" ${r.key === artRarity.key ? 'selected' : ''}>${escapeHtml(r.label)}</option>`).join('');
     return `
-      <div class="artifact-slot artifact-slot--filled" style="border-color:${escapeHtml(rColor)}55;">
+      <div class="artifact-slot artifact-slot--filled" style="border-color:${escapeHtml(rColor)}55;" data-drop-slot="${index}" data-drag-slot="${index}" draggable="true">
         <div class="artifact-slot__top">
-          <button class="artifact-slot__iconbtn" type="button" data-action="pick-artifact" data-index="${index}" aria-label="Выбрать артефакт" style="border-color:${escapeHtml(rColor)}; box-shadow:0 0 0 1px ${escapeHtml(rColor)}, 0 0 12px ${escapeHtml(rColor)}22;">
-            <img src="${escapeHtml(icon)}" alt="${escapeHtml(name)}" class="artifact-slot__icon" loading="lazy" />
+          <button class="artifact-slot__iconbtn" type="button" data-action="pick-artifact" data-index="${index}" aria-label="Выбрать артефакт" style="border-color:${escapeHtml(rColor)}; box-shadow:0 0 0 1px ${escapeHtml(rColor)}, 0 0 10px ${escapeHtml(rColor)}22;" title="Перетащите, чтобы скопировать">
+            <img src="${escapeHtml(icon)}" alt="${escapeHtml(name)}" class="artifact-slot__icon" loading="lazy" draggable="false" />
           </button>
           <div class="artifact-slot__meta">
             <div class="artifact-slot__name" title="${escapeHtml(name)}" style="color:${escapeHtml(rColor)}">${escapeHtml(name)}</div>
-            <div class="artifact-slot__sub">Качество ${quality}% · <span class="artifact-slot__lvl">+${level}</span></div>
+            <div class="artifact-slot__sub"><span style="color:${escapeHtml(artRarity.color)}">${escapeHtml(artRarity.label)}</span> · +${level}</div>
           </div>
           <button class="artifact-slot__remove" type="button" data-action="remove-artifact" data-index="${index}" aria-label="Убрать артефакт">×</button>
         </div>
         <div class="artifact-slot__stats">${statsHtml || '<div class="artifact-stat artifact-stat--more">Нет данных</div>'}${more}</div>
-        <div class="artifact-slot__level">
-          <span class="artifact-slot__level-label">Заточка</span>
-          <div class="sharpen-controls sharpen-controls--compact">
-            <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="-1" aria-label="Уменьшить заточку">−</button>
-            <input class="sharpen-input sharpen-input--compact" type="number" min="0" max="15" value="${level}" data-action="art-level-input" data-index="${index}" inputmode="numeric" />
-            <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="1" aria-label="Увеличить заточку">+</button>
-            <span class="sharpen-badge sharpen-badge--compact">+${level}</span>
-          </div>
+        <div class="artifact-slot__controls">
+          <label class="artifact-mini-label">Редкость
+            <select class="artifact-rarity-select" data-action="art-rarity" data-index="${index}" style="border-color:${escapeHtml(artRarity.color)}88; color:${escapeHtml(artRarity.color)}">
+              ${rarityOptions}
+            </select>
+          </label>
+          <label class="artifact-mini-label">Заточка
+            <div class="sharpen-controls sharpen-controls--compact">
+              <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="-1" aria-label="Уменьшить заточку">−</button>
+              <input class="sharpen-input sharpen-input--compact" type="number" min="0" max="15" value="${level}" data-action="art-level-input" data-index="${index}" inputmode="numeric" />
+              <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="1" aria-label="Увеличить заточку">+</button>
+            </div>
+          </label>
         </div>
       </div>`;
   }
@@ -841,9 +866,74 @@
 
     els.artifactSlots.addEventListener('change', (e) => {
       const input = e.target.closest('[data-action="art-level-input"]');
-      if (!input) return;
-      const idx = Number(input.getAttribute('data-index'));
-      if (state.artifacts[idx]) applyArtifactLevel(idx, input.value);
+      if (input) {
+        const idx = Number(input.getAttribute('data-index'));
+        if (state.artifacts[idx]) applyArtifactLevel(idx, input.value);
+        return;
+      }
+      const sel = e.target.closest('[data-action="art-rarity"]');
+      if (sel) {
+        const idx = Number(sel.getAttribute('data-index'));
+        const slot = state.artifacts[idx];
+        if (slot) {
+          const rar = rarityByKey(sel.value);
+          slot.quality = rar.quality;
+          renderArtifactSlots();
+          renderTotals();
+        }
+      }
+    });
+
+    // Drag-copy artifact to another slot
+    let dragArtIndex = null;
+    els.artifactSlots.addEventListener('dragstart', (e) => {
+      const card = e.target.closest('[data-drag-slot]');
+      if (!card) return;
+      dragArtIndex = Number(card.getAttribute('data-drag-slot'));
+      e.dataTransfer.effectAllowed = 'copy';
+      try { e.dataTransfer.setData('text/plain', String(dragArtIndex)); } catch (_) {}
+      card.classList.add('is-dragging');
+    });
+    els.artifactSlots.addEventListener('dragend', (e) => {
+      dragArtIndex = null;
+      els.artifactSlots.querySelectorAll('.is-dragging,.is-drop-target').forEach(el => el.classList.remove('is-dragging','is-drop-target'));
+    });
+    els.artifactSlots.addEventListener('dragover', (e) => {
+      const target = e.target.closest('[data-drop-slot]');
+      if (!target || dragArtIndex == null) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      els.artifactSlots.querySelectorAll('.is-drop-target').forEach(el => el.classList.remove('is-drop-target'));
+      target.classList.add('is-drop-target');
+    });
+    els.artifactSlots.addEventListener('dragleave', (e) => {
+      const target = e.target.closest('[data-drop-slot]');
+      if (target) target.classList.remove('is-drop-target');
+    });
+    els.artifactSlots.addEventListener('drop', async (e) => {
+      const target = e.target.closest('[data-drop-slot]');
+      if (!target) return;
+      e.preventDefault();
+      const to = Number(target.getAttribute('data-drop-slot'));
+      let from = dragArtIndex;
+      if (from == null) {
+        try { from = Number(e.dataTransfer.getData('text/plain')); } catch (_) {}
+      }
+      els.artifactSlots.querySelectorAll('.is-dragging,.is-drop-target').forEach(el => el.classList.remove('is-dragging','is-drop-target'));
+      if (from == null || Number.isNaN(from) || from === to) return;
+      const src = state.artifacts[from];
+      if (!src || !src.item) return;
+      // copy (including level/quality/loaded details)
+      state.artifacts[to] = {
+        item: src.item,
+        detail: src.detail,
+        variantDetail: src.variantDetail,
+        level: src.level,
+        quality: src.quality,
+      };
+      renderArtifactSlots();
+      renderTotals();
+      renderContainer();
     });
   }
 
