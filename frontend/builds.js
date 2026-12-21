@@ -32,13 +32,13 @@
   };
 
   const ART_RARITIES = [
-    { key: 'common',      label: 'Обычный',      min: 85,  max: 100, quality: 100, color: '#9a9a9a' },
-    { key: 'uncommon',    label: 'Необычный',    min: 100, max: 115, quality: 115, color: '#4a9a5a' },
-    { key: 'special',     label: 'Особый',       min: 115, max: 130, quality: 130, color: '#3f8fd6' },
-    { key: 'rare',        label: 'Редкий',       min: 130, max: 145, quality: 145, color: '#9a5ad0' },
-    { key: 'exceptional', label: 'Исключительный',min: 145, max: 160, quality: 160, color: '#d07a2a' },
-    { key: 'legendary',   label: 'Легендарный',  min: 160, max: 175, quality: 175, color: '#d4b03a' },
-    { key: 'unique',      label: 'Уникальный',   min: 175, max: 190, quality: 190, color: '#d45a5a' },
+    { key: 'common',      label: 'Обычный',      min: 85,  max: 100, quality: 100, color: '#c1c1c1' },
+    { key: 'uncommon',    label: 'Необычный',    min: 100, max: 115, quality: 115, color: '#44c143' },
+    { key: 'special',     label: 'Особый',       min: 115, max: 130, quality: 130, color: '#4a90e2' },
+    { key: 'rare',        label: 'Редкий',       min: 130, max: 145, quality: 145, color: '#aa00aa' },
+    { key: 'exceptional', label: 'Исключительный',min: 145, max: 160, quality: 160, color: '#ff5555' },
+    { key: 'legendary',   label: 'Легендарный',  min: 160, max: 175, quality: 175, color: '#c5a114' },
+    { key: 'unique',      label: 'Уникальный',   min: 175, max: 190, quality: 190, color: '#ff77ff' },
   ];
 
   function rarityByQuality(q) {
@@ -741,7 +741,7 @@
     const level = clamp(Number(slot.level) || 0, 0, 15);
     const quality = clamp(Number(slot.quality) || 100, 1, 200);
     const artRarity = rarityByQuality(quality);
-    const rColor = rankColor(item.color);
+    const rColor = artRarity.color;
     const detail = slot.variantDetail || slot.detail;
     const primary = detail ? extractArtifactPrimary(detail) : [];
     const rarityChips = ART_RARITIES.map((r) => `<button type="button" class="artifact-quality-chip${r.key === artRarity.key ? ' is-active' : ''}" data-action="art-rarity-set" data-index="${index}" data-rarity="${r.key}" style="--chip-color:${escapeHtml(r.color)}; --chip-bg:${escapeHtml(r.color)}66;" title="${escapeHtml(r.label)}" aria-pressed="${r.key === artRarity.key ? 'true' : 'false'}">${r.quality}</button>`).join('');
@@ -762,19 +762,21 @@
             </div>
           </details>` : '';
     return `
-      <div class="artifact-row artifact-row--filled" style="--art-rarity:${escapeHtml(rColor)}; border-color:${escapeHtml(rColor)}55;" data-drop-slot="${index}" data-drag-slot="${index}" draggable="true">
-        <button class="artifact-row__iconbtn" type="button" data-action="pick-artifact" data-index="${index}" aria-label="Выбрать артефакт" title="Перетащите, чтобы скопировать" style="border-color:${escapeHtml(rColor)}; box-shadow:0 0 0 1px ${escapeHtml(rColor)}55;">
+      <div class="artifact-row artifact-row--filled" style="--art-rarity:${escapeHtml(artRarity.color)};" data-drop-slot="${index}" data-drag-slot="${index}" draggable="true">
+        <button class="artifact-row__iconbtn" type="button" data-action="pick-artifact" data-index="${index}" aria-label="Выбрать артефакт" title="Перетащите, чтобы скопировать" style="border-color:${escapeHtml(artRarity.color)}; box-shadow:0 0 0 1px ${escapeHtml(artRarity.color)}55;">
           <img src="${escapeHtml(icon)}" alt="${escapeHtml(name)}" class="artifact-row__icon" loading="lazy" draggable="false" />
         </button>
         <div class="artifact-row__main">
-          <div class="artifact-row__name" title="${escapeHtml(name)}" style="color:${escapeHtml(rColor)}">${escapeHtml(name)}</div>
-          <div class="artifact-row__meta">
-            <span class="artifact-row__rarity-dot" style="background:${escapeHtml(artRarity.color)}"></span>
-            <span class="artifact-row__meta-text" style="color:${escapeHtml(artRarity.color)}">${escapeHtml(artRarity.label)}</span>
-            <span class="artifact-row__meta-sep">·</span>
-            <span class="artifact-row__meta-text">Ур. +${level}</span>
-            <span class="artifact-row__meta-sep">·</span>
-            <span class="artifact-row__meta-text">Кач. ${escapeHtml(formatQualityValue(quality))}%</span>
+          <div class="artifact-row__title-line">
+            <span class="artifact-row__name" title="${escapeHtml(name)}" style="color:${escapeHtml(artRarity.color)}">${escapeHtml(name)}</span>
+            <span class="artifact-row__meta">
+              <span class="artifact-row__rarity-dot" style="background:${escapeHtml(artRarity.color)}"></span>
+              <span class="artifact-row__meta-text" style="color:${escapeHtml(artRarity.color)}">${escapeHtml(artRarity.label)}</span>
+              <span class="artifact-row__meta-sep">·</span>
+              <span class="artifact-row__meta-text">Ур. +${level}</span>
+              <span class="artifact-row__meta-sep">·</span>
+              <span class="artifact-row__meta-text">Кач. ${escapeHtml(formatQualityValue(quality))}%</span>
+            </span>
           </div>
         </div>
         <div class="artifact-row__controls">

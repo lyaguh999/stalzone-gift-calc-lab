@@ -2132,7 +2132,7 @@ body.modal-open { overflow: hidden; }
   body.page-builds .artifact-row__iconbtn { width: 36px; height: 36px; flex-basis:36px; border-radius: 8px; }
   body.page-builds .artifact-row__icon { width: 30px; height: 30px; }
   body.page-builds .artifact-row__name { font-size: 0.74rem; }
-  body.page-builds .artifact-row__meta { font-size: 0.62rem; margin-top: 2px; gap:4px; }
+  body.page-builds .artifact-row__meta { font-size: 0.62rem; margin-top: 2px; gap:3px; }
   body.page-builds .artifact-row__plus { width: 28px; height: 28px; flex-basis:28px; font-size: 1rem; }
   body.page-builds .artifact-row__pick { min-height: 36px; }
   body.page-builds .artifact-row__remove { width: 28px; height: 28px; flex-basis:28px; }
@@ -2196,15 +2196,16 @@ body.modal-open { overflow: hidden; }
   display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden;
 }
 .artifact-row__icon { width: 36px; height: 36px; object-fit: contain; display:block; }
-.artifact-row__main { min-width: 120px; flex: 1 1 140px; }
-.artifact-row__name { font-size: 0.8rem; font-weight: 700; line-height: 1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.artifact-row__meta { margin-top: 3px; display:flex; align-items:center; gap:6px; min-width:0; font-size: 0.68rem; color:#a8a8a8; white-space:nowrap; overflow:hidden; }
+.artifact-row__main { min-width: max-content; flex: 1 1 auto; }
+.artifact-row__title-line { display:flex; align-items:baseline; gap:6px; min-width:0; white-space:nowrap; }
+.artifact-row__name { font-size: 0.8rem; font-weight: 700; line-height: 1.2; white-space:nowrap; flex: 0 0 auto; }
+.artifact-row__meta { display:inline-flex; align-items:center; gap:6px; min-width:0; font-size: 0.68rem; color:#d8d8d8; white-space:nowrap; flex: 0 0 auto; }
 .artifact-row__rarity-dot { width:7px; height:7px; border-radius:50%; flex:0 0 7px; }
-.artifact-row__meta-text { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.artifact-row__meta-text { min-width:0; white-space:nowrap; }
 .artifact-row__meta-sep { color:#666; flex:0 0 auto; }
 .artifact-row__stats-inline { display:inline-flex; gap:8px; min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .artifact-row__stat { min-width:0; overflow:hidden; text-overflow:ellipsis; }
-.artifact-row__controls { display:flex; align-items:center; gap:10px; flex: 0 1 auto; margin-left:auto; min-width:0; flex-wrap:wrap; justify-content:flex-end; }
+.artifact-row__controls { display:flex; align-items:center; gap:6px; flex: 0 1 auto; margin-left:auto; min-width:0; flex-wrap:wrap; justify-content:flex-end; }
 .artifact-rarity-select--row { width: 124px; min-width: 0; max-width: 124px; flex: 0 0 auto; }
 .artifact-row__quality { flex:1 0 100%; min-width:0; margin-left:54px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 .artifact-quality-head { display:inline-flex; align-items:baseline; gap:5px; font-size:0.68rem; color:#a8a8a8; line-height:1; white-space:nowrap; }
@@ -2325,9 +2326,11 @@ body.modal-open { overflow: hidden; }
 .boost-cat-btn { border-color: rgba(255,255,255,0.22) !important; color:#f0f0f0 !important; }
 .boost-cat-btn.is-active { border-color: rgba(255,255,255,0.42) !important; background: rgba(255,255,255,0.14) !important; }
 .artifact-row, .build-block, .summary-card, .build-hero, .boosts-panel { border-color: rgba(255,255,255,0.16) !important; }
+.artifact-row.artifact-row--filled { border-color: var(--art-rarity) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--art-rarity) 35%, transparent); }
+.artifact-row.artifact-row--filled:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--art-rarity) 55%, transparent), 0 0 14px color-mix(in srgb, var(--art-rarity) 16%, transparent); }
 .picker-select-btn { min-width: 190px; font-weight: 700; }
 
 /* Artifact quick level buttons */
-.artifact-level-wrap { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
-.artifact-quick-levels { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-.sharpen-quick__btn--sm { min-width: 34px; height: 28px; padding: 0 8px; font-size: 0.72rem; border-radius: 8px; line-height: 1; }
+.artifact-level-wrap { display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+.artifact-quick-levels { display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
+.sharpen-quick__btn--sm { min-width: 30px; height: 28px; padding: 0 5px; font-size: 0.72rem; border-radius: 8px; line-height: 1; }
