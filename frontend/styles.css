@@ -2255,7 +2255,6 @@ body.modal-open { overflow: hidden; }
   body.page-builds .artifact-row__plus { width: 28px; height: 28px; flex-basis:28px; font-size: 1rem; }
   body.page-builds .artifact-row__pick { min-height: 36px; }
   body.page-builds .artifact-row__remove { width: 26px; height: 26px; flex-basis:26px; }
-  body.page-builds .artifact-row__sub { margin-left: 42px; }
   body.page-builds .artifact-rarity-select--row { width: 110px; max-width: 110px; height: 28px; font-size: 0.68rem; }
 
   body.page-builds .sharpen-btn { width: 24px; height: 24px; border-radius: 7px; }
@@ -2314,8 +2313,8 @@ body.modal-open { overflow: hidden; }
   display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden;
 }
 .artifact-row__icon { width: 36px; height: 36px; object-fit: contain; display:block; }
-.artifact-row__main { min-width: max-content; flex: 1 1 auto; }
-.artifact-row__title-line { display:flex; align-items:baseline; gap:6px; min-width:0; white-space:nowrap; }
+.artifact-row__main { min-width:0; flex: 1 1 0; display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; }
+.artifact-row__title-line { order:1; display:flex; align-items:baseline; gap:6px; min-width:0; white-space:nowrap; }
 .artifact-row__name { font-size: 0.8rem; font-weight: 700; line-height: 1.2; white-space:nowrap; flex: 0 0 auto; }
 .artifact-row__meta { display:inline-flex; align-items:center; gap:6px; min-width:0; font-size: 0.68rem; color:#d8d8d8; white-space:nowrap; flex: 0 0 auto; }
 .artifact-row__rarity-dot { width:7px; height:7px; border-radius:50%; flex:0 0 7px; }
@@ -2323,10 +2322,9 @@ body.modal-open { overflow: hidden; }
 .artifact-row__meta-sep { color:#666; flex:0 0 auto; }
 .artifact-row__stats-inline { display:inline-flex; gap:8px; min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .artifact-row__stat { min-width:0; overflow:hidden; text-overflow:ellipsis; }
-.artifact-row__controls { display:flex; align-items:center; gap:6px; flex: 0 1 auto; margin-left:auto; min-width:0; flex-wrap:wrap; justify-content:flex-end; }
-.artifact-row__sub { flex: 1 0 100%; min-width:0; margin-left:44px; display:flex; align-items:center; gap:3px 10px; flex-wrap:wrap; }
+.artifact-row__controls { display:flex; align-items:center; gap:6px; flex: 0 0 auto; margin-left:auto; min-width:0; flex-wrap:nowrap; justify-content:flex-end; }
 .artifact-rarity-select--row { width: 124px; min-width: 0; max-width: 124px; flex: 0 0 auto; }
-.artifact-quality-presets { display:flex; align-items:center; gap:3px; flex-wrap:nowrap; }
+.artifact-quality-presets { order:3; display:flex; align-items:center; gap:3px; flex-wrap:nowrap; }
 .artifact-quality-chip {
   min-width:30px; height:21px; padding:0 4px; border-radius:5px;
   border:1px solid transparent; background:rgba(255,255,255,0.04);
@@ -2341,8 +2339,8 @@ body.modal-open { overflow: hidden; }
   display:inline-flex; align-items:center; justify-content:center; line-height:1; padding:0;
 }
 .artifact-row__remove:hover { color:#fff; background:rgba(255,90,90,0.12); border-color:rgba(255,90,90,0.25); }
-.artifact-extras { flex: 1 1 auto; min-width: 0; margin-left: 0; font-size: 0.64rem; color: #bcbcbc; }
-.artifact-extras[open] { flex-basis: 100%; }
+.artifact-extras { order:2; flex: 0 1 auto; min-width: 0; margin-left: 0; font-size: 0.64rem; color: #bcbcbc; }
+.artifact-extras[open] { order:4; flex: 1 0 100%; }
 .artifact-extras__summary {
   display: inline-flex; align-items: center; gap: 4px; cursor: pointer; user-select: none;
   color: #a8a8a8; line-height: 1.2; list-style: none;
@@ -2365,11 +2363,9 @@ body.modal-open { overflow: hidden; }
 @media (max-width: 1100px) {
   .artifact-row { flex-wrap: wrap; }
   .artifact-row__controls { width: 100%; margin-left: 44px; justify-content: space-between; }
-  .artifact-row__sub { margin-left: 44px; }
 }
 @media (max-width: 640px) {
-  .artifact-row__controls { margin-left: 0; flex-wrap: wrap; }
-  .artifact-row__sub { margin-left: 0; }
+  .artifact-row__controls { margin-left: 0; flex-wrap: nowrap; }
   .artifact-rarity-select--row { max-width: 100%; flex: 1 1 140px; }
 }
 
