@@ -744,7 +744,7 @@
     const rColor = rankColor(item.color);
     const detail = slot.variantDetail || slot.detail;
     const primary = detail ? extractArtifactPrimary(detail) : [];
-    const rarityOptions = ART_RARITIES.map((r) => `<option value="${r.key}" ${r.key === artRarity.key ? 'selected' : ''}>${escapeHtml(r.label)}</option>`).join('');
+    const rarityChips = ART_RARITIES.map((r) => `<button type="button" class="artifact-quality-chip${r.key === artRarity.key ? ' is-active' : ''}" data-action="art-rarity-set" data-index="${index}" data-rarity="${r.key}" style="--chip-color:${escapeHtml(r.color)}; --chip-bg:${escapeHtml(r.color)}66;" title="${escapeHtml(r.label)}" aria-pressed="${r.key === artRarity.key ? 'true' : 'false'}">${r.quality}</button>`).join('');
     const extraSlots = activeAdditionalStatsCount(level, item);
     const allExtras = getArtifactAdditionalStats(slot, state.artifactStats || {});
     const selectedExtras = getSelectedAdditionalStats(slot, allExtras, extraSlots);
@@ -778,14 +778,6 @@
           </div>
         </div>
         <div class="artifact-row__controls">
-          <select class="artifact-rarity-select artifact-rarity-select--row" data-action="art-rarity" data-index="${index}" style="border-color:${escapeHtml(artRarity.color)}88; color:${escapeHtml(artRarity.color)}" aria-label="Редкость" title="Выбор редкости ставит максимальное качество этого тира">
-            ${rarityOptions}
-          </select>
-          <label class="artifact-quality-field" title="Качество артефакта (1–200%). Редкость определяется качеством.">
-            <span class="artifact-quality-field__label">Кач.</span>
-            <input class="artifact-quality-input" type="number" data-action="art-quality" data-index="${index}" min="1" max="200" step="0.01" value="${escapeHtml(formatQualityValue(quality))}" aria-label="Качество артефакта" />
-            <span class="artifact-quality-field__suffix">%</span>
-          </label>
           <div class="artifact-level-wrap">
             <div class="sharpen-controls sharpen-controls--compact">
               <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="-1" aria-label="Уменьшить заточку">−</button>
@@ -800,6 +792,12 @@
             </div>
           </div>
           <button class="artifact-row__remove" type="button" data-action="remove-artifact" data-index="${index}" aria-label="Убрать артефакт">×</button>
+        </div>
+        <div class="artifact-row__quality" role="group" aria-label="Качество и редкость">
+          <span class="artifact-quality-head"><span class="artifact-quality-head__label">Качество:</span> <span class="artifact-quality-head__value">${escapeHtml(formatQualityValue(quality))}%</span></span>
+          <div class="artifact-quality-presets">
+            ${rarityChips}
+          </div>
         </div>
         ${extrasHtml}
       </div>`;
@@ -1383,6 +1381,18 @@
         }
         return;
       }
+      const rarityBtn = e.target.closest('[data-action="art-rarity-set"]');
+      if (rarityBtn) {
+        const idx = Number(rarityBtn.getAttribute('data-index'));
+        const slot = state.artifacts[idx];
+        if (slot) {
+          const rar = rarityByKey(rarityBtn.getAttribute('data-rarity'));
+          slot.quality = rar.quality;
+          renderArtifactSlots();
+          renderTotals();
+        }
+        return;
+      }
       const extraBtn = e.target.closest('[data-action="art-extra"]');
       if (extraBtn) {
         e.preventDefault();
@@ -1436,29 +1446,6 @@
         const idx = Number(input.getAttribute('data-index'));
         if (state.artifacts[idx]) applyArtifactLevel(idx, input.value);
         return;
-      }
-      const qualityInput = e.target.closest('[data-action="art-quality"]');
-      if (qualityInput) {
-        const idx = Number(qualityInput.getAttribute('data-index'));
-        const slot = state.artifacts[idx];
-        if (slot) {
-          const parsed = Number(String(qualityInput.value).replace(',', '.'));
-          slot.quality = Math.round(clamp(Number.isFinite(parsed) && parsed > 0 ? parsed : 100, 1, 200) * 100) / 100;
-          renderArtifactSlots();
-          renderTotals();
-        }
-        return;
-      }
-      const sel = e.target.closest('[data-action="art-rarity"]');
-      if (sel) {
-        const idx = Number(sel.getAttribute('data-index'));
-        const slot = state.artifacts[idx];
-        if (slot) {
-          const rar = rarityByKey(sel.value);
-          slot.quality = rar.quality;
-          renderArtifactSlots();
-          renderTotals();
-        }
       }
     });
 
@@ -1596,7 +1583,7 @@
           detail: s.detail,
           variantDetail: s.variantDetail || null,
           level: clamp(Number(s.level) || 0, 0, 15),
-          quality: clamp(Number(s.quality) || 100, 1, 200),
+          quality: rarityByQuality(clamp(Number(s.quality) || 100, 1, 200)).quality,
           extraKeys: Array.isArray(s.extraKeys) ? s.extraKeys : undefined,
         };
       });
