@@ -302,6 +302,28 @@
           <select id="picker-boost-stat" class="picker-select" aria-label="Фильтр по характеристике"></select>
           <select id="picker-boost-purpose" class="picker-select" aria-label="Фильтр по назначению"></select>
         </div>
+        <div id="picker-artifact-filters" class="picker-artifact-filters" hidden>
+          <div class="picker-multiselect" data-prop="pos">
+            <button type="button" class="picker-multiselect__trigger" data-prop-trigger="pos" aria-haspopup="listbox" aria-expanded="false">
+              <span class="picker-multiselect__value" data-prop-label="pos">Выберите положительное свойство</span>
+              <svg class="picker-multiselect__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="picker-multiselect__menu" data-prop-menu="pos" hidden>
+              <input type="search" class="picker-multiselect__search" data-prop-search="pos" placeholder="Поиск свойства..." autocomplete="off" aria-label="Поиск по положительным свойствам" />
+              <div class="picker-multiselect__options" data-prop-options="pos" role="listbox" aria-multiselectable="true"></div>
+            </div>
+          </div>
+          <div class="picker-multiselect" data-prop="neg">
+            <button type="button" class="picker-multiselect__trigger" data-prop-trigger="neg" aria-haspopup="listbox" aria-expanded="false">
+              <span class="picker-multiselect__value" data-prop-label="neg">Выберите отрицательное свойство</span>
+              <svg class="picker-multiselect__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="picker-multiselect__menu" data-prop-menu="neg" hidden>
+              <input type="search" class="picker-multiselect__search" data-prop-search="neg" placeholder="Поиск свойства..." autocomplete="off" aria-label="Поиск по отрицательным свойствам" />
+              <div class="picker-multiselect__options" data-prop-options="neg" role="listbox" aria-multiselectable="true"></div>
+            </div>
+          </div>
+        </div>
         <div id="picker-filters" class="picker-filters"></div>
       </div>
       <div class="picker-split" id="picker-split">

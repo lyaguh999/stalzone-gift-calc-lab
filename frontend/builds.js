@@ -103,7 +103,7 @@
     boostsEnabled: true,
     buffFavorites: new Set(),
     boostPresets: [],
-    picker: { kind: null, slotIndex: null, filter: 'all', selectedId: null, boostStat: '', boostPurpose: '' },
+    picker: { kind: null, slotIndex: null, filter: 'all', selectedId: null, boostStat: '', boostPurpose: '', artifactPos: [], artifactNeg: [], openStatMenu: null },
     openExtras: {},
     _ready: false,
   };
@@ -170,6 +170,7 @@
     pickerBoostFilters: $('picker-boost-filters'),
     pickerBoostStat: $('picker-boost-stat'),
     pickerBoostPurpose: $('picker-boost-purpose'),
+    pickerArtifactFilters: $('picker-artifact-filters'),
     pickerFilters: $('picker-filters'),
     pickerList: $('picker-list'),
     pickerClose: $('picker-close'),
@@ -315,7 +316,9 @@
         if (!name) continue;
         const formatted = (el.formatted && el.formatted.value && (el.formatted.value.ru || el.formatted.value.en)) || null;
         const color = (el.formatted && el.formatted.valueColor) || null;
-        out.push({ name, min: el.min, max: el.max, formatted, color, kind: 'range' });
+        const rawColor = String(color || '').toUpperCase().replace('#', '');
+        const isPositive = rawColor ? rawColor !== 'C15252' : (Number(el.min) >= 0 && Number(el.max) >= 0);
+        out.push({ name, min: el.min, max: el.max, formatted, color, isPositive, kind: 'range' });
       }
     }
     return out;
@@ -1134,6 +1137,113 @@
   }
 
   // ---------- Picker ----------
+  const ART_PROP_FILTER_META = {
+    pos: { selectedKey: 'artifactPos', placeholder: 'Выберите положительное свойство' },
+    neg: { selectedKey: 'artifactNeg', placeholder: 'Выберите отрицательное свойство' },
+  };
+  const RU_COLLATOR = new Intl.Collator('ru');
+
+  // Mirrors stalzone.wiki: options are unique stat keys from base + additional
+  // stats of all artifacts, split by is_positive.
+  function getArtifactStatFilterOptions() {
+    const map = new Map();
+    for (const it of state.catalog.artifacts || []) {
+      const packed = state.artifactStats ? state.artifactStats[it.id] : null;
+      if (!packed) continue;
+      for (const raw of [...(packed.s || []), ...(packed.a || [])]) {
+        const stat = normalizeSnapshotStat(raw);
+        const shortKey = toShortStatKey(stat.key);
+        const k = `${shortKey}_${stat.isPositive ? 'pos' : 'neg'}`;
+        if (!map.has(k)) {
+          map.set(k, { value: shortKey, label: stat.name || shortKey, isPositive: !!stat.isPositive });
+        }
+      }
+    }
+    const all = Array.from(map.values());
+    const byLabel = (a, b) => RU_COLLATOR.compare(a.label, b.label) || RU_COLLATOR.compare(a.value, b.value);
+    return {
+      pos: all.filter((o) => o.isPositive).sort(byLabel),
+      neg: all.filter((o) => !o.isPositive).sort(byLabel),
+    };
+  }
+
+  function getArtifactStatSets(item) {
+    const packed = item && state.artifactStats ? state.artifactStats[item.id] : null;
+    const pos = new Set();
+    const neg = new Set();
+    if (!packed) return { pos, neg };
+    for (const raw of [...(packed.s || []), ...(packed.a || [])]) {
+      const stat = normalizeSnapshotStat(raw);
+      const shortKey = toShortStatKey(stat.key);
+      if (stat.isPositive) pos.add(shortKey);
+      else neg.add(shortKey);
+    }
+    return { pos, neg };
+  }
+
+  // Wiki sorts by the max value of the first selected positive stat (base stats only).
+  function getArtifactStatSortValue(item, shortKey) {
+    const packed = item && state.artifactStats ? state.artifactStats[item.id] : null;
+    if (!packed) return null;
+    for (const raw of packed.s || []) {
+      const stat = normalizeSnapshotStat(raw);
+      if (toShortStatKey(stat.key) === shortKey && stat.isPositive) {
+        return Number.isFinite(stat.max) ? stat.max : null;
+      }
+    }
+    return null;
+  }
+
+  function getArtifactPropSelected(prop) {
+    const meta = ART_PROP_FILTER_META[prop];
+    return meta ? (state.picker[meta.selectedKey] || []) : [];
+  }
+  function setArtifactPropSelected(prop, values) {
+    const meta = ART_PROP_FILTER_META[prop];
+    if (meta) state.picker[meta.selectedKey] = values;
+  }
+
+  function renderArtifactPropertyFilters() {
+    const wrap = els.pickerArtifactFilters;
+    if (!wrap) return;
+    const options = getArtifactStatFilterOptions();
+    for (const prop of ['pos', 'neg']) {
+      const meta = ART_PROP_FILTER_META[prop];
+      const ms = wrap.querySelector(`.picker-multiselect[data-prop="${prop}"]`);
+      const trigger = wrap.querySelector(`[data-prop-trigger="${prop}"]`);
+      const labelEl = wrap.querySelector(`[data-prop-label="${prop}"]`);
+      const menu = wrap.querySelector(`[data-prop-menu="${prop}"]`);
+      const searchEl = wrap.querySelector(`[data-prop-search="${prop}"]`);
+      const optionsEl = wrap.querySelector(`[data-prop-options="${prop}"]`);
+      if (!ms || !trigger || !labelEl || !menu || !optionsEl) continue;
+      const list = options[prop] || [];
+      const selected = getArtifactPropSelected(prop);
+      const selectedSet = new Set(selected);
+      const labels = list.filter((o) => selectedSet.has(o.value)).map((o) => o.label);
+      const text = labels.length ? labels.join(', ') : meta.placeholder;
+      labelEl.textContent = text;
+      trigger.title = text;
+      trigger.classList.toggle('has-value', labels.length > 0);
+      const isOpen = state.picker.kind === 'artifact' && state.picker.openStatMenu === prop;
+      trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      ms.classList.toggle('is-open', isOpen);
+      menu.hidden = !isOpen;
+      if (!isOpen) {
+        optionsEl.innerHTML = '';
+        if (searchEl && searchEl.value) searchEl.value = '';
+        continue;
+      }
+      const query = String(searchEl ? searchEl.value : '').trim().toLowerCase();
+      const filtered = query ? list.filter((o) => o.label.toLowerCase().includes(query)) : list;
+      optionsEl.innerHTML = filtered.length
+        ? filtered.map((o) => {
+          const active = selectedSet.has(o.value);
+          return `<button type="button" class="picker-option${active ? ' is-selected' : ''}" role="option" aria-selected="${active ? 'true' : 'false'}" data-prop-option="${prop}" data-prop-value="${escapeHtml(o.value)}"><span class="picker-option__check" aria-hidden="true">${active ? '✓' : ''}</span><span class="picker-option__label">${escapeHtml(o.label)}</span></button>`;
+        }).join('')
+        : '<div class="picker-multiselect__empty">Ничего не найдено</div>';
+    }
+  }
+
   function openPicker(kind, slotIndex, presetFilter) {
     const isBoost = kind === 'boost';
     state.picker.kind = kind;
@@ -1142,6 +1252,9 @@
     state.picker.selectedId = null;
     state.picker.boostStat = '';
     state.picker.boostPurpose = isBoost && typeof slotIndex === 'string' ? slotIndex : '';
+    state.picker.artifactPos = [];
+    state.picker.artifactNeg = [];
+    state.picker.openStatMenu = null;
     els.pickerSearch.value = '';
     if (isBoost) populateBoostPickerFilters(state.picker.boostPurpose);
     const titles = {
@@ -1160,6 +1273,13 @@
     els.pickerSelectBtn.disabled = true;
     els.pickerSelectBtn.textContent = isBoost ? 'Выбрать усилитель' : 'Выбрать артефакт';
     if (els.pickerBoostFilters) els.pickerBoostFilters.hidden = !isBoost;
+    if (els.pickerArtifactFilters) {
+      els.pickerArtifactFilters.hidden = !isArtifact;
+      if (isArtifact) {
+        els.pickerArtifactFilters.querySelectorAll('[data-prop-search]').forEach((inp) => { inp.value = ''; });
+        renderArtifactPropertyFilters();
+      }
+    }
     renderPickerDetail(null);
     renderPickerFilters();
     renderPickerList();
@@ -1174,11 +1294,15 @@
     els.pickerModal.setAttribute('aria-hidden', 'true');
     syncModalBodyClass();
     if (els.pickerBoostFilters) els.pickerBoostFilters.hidden = true;
+    if (els.pickerArtifactFilters) els.pickerArtifactFilters.hidden = true;
     state.picker.kind = null;
     state.picker.slotIndex = null;
     state.picker.selectedId = null;
     state.picker.boostStat = '';
     state.picker.boostPurpose = '';
+    state.picker.artifactPos = [];
+    state.picker.artifactNeg = [];
+    state.picker.openStatMenu = null;
   }
 
   function getPickerItems() {
@@ -1217,6 +1341,9 @@
       html += mk('gravity', 'Грави');
       html += mk('thermal', 'Термо');
       html += mk('other_arts', 'Прочие');
+      if ((state.picker.artifactPos && state.picker.artifactPos.length) || (state.picker.artifactNeg && state.picker.artifactNeg.length)) {
+        html += '<button type="button" class="picker-filter picker-filter--reset" data-artifact-reset="1">Сбросить свойства</button>';
+      }
     }
     els.pickerFilters.innerHTML = html;
   }
@@ -1232,6 +1359,28 @@
       if (state.picker.boostPurpose) items = items.filter((it) => it.purposeKey === state.picker.boostPurpose);
     } else if (filter && filter !== 'all') {
       items = items.filter((it) => it.category === filter);
+    }
+    if (kind === 'artifact') {
+      const posSel = state.picker.artifactPos || [];
+      const negSel = state.picker.artifactNeg || [];
+      if (posSel.length || negSel.length) {
+        items = items.filter((it) => {
+          const sets = getArtifactStatSets(it);
+          return posSel.every((k) => sets.pos.has(k)) && negSel.every((k) => sets.neg.has(k));
+        });
+      }
+      const byName = (a, b) => RU_COLLATOR.compare(a.name || '', b.name || '') || String(a.id || '').localeCompare(String(b.id || ''));
+      const firstPos = posSel[0];
+      items = items.slice().sort((a, b) => {
+        if (firstPos) {
+          const va = getArtifactStatSortValue(a, firstPos);
+          const vb = getArtifactStatSortValue(b, firstPos);
+          if (va !== null && vb !== null && va !== vb) return va - vb;
+          if (va !== null && vb === null) return -1;
+          if (va === null && vb !== null) return 1;
+        }
+        return byName(a, b);
+      });
     }
     if (q) {
       items = items.filter((it) => (it.name || '').toLowerCase().includes(q) || (it.id || '').toLowerCase().includes(q));
@@ -1396,7 +1545,8 @@
       const rows = [];
       for (const st of primary) {
         const val = formatPrimaryStat(st);
-        rows.push(`<div class="picker-detail-stat"><span class="picker-detail-stat__label">${escapeHtml(st.name)}</span><span class="picker-detail-stat__value is-pos">${escapeHtml(val)}</span></div>`);
+        const cls = st.isPositive === false ? 'is-neg' : 'is-pos';
+        rows.push(`<div class="picker-detail-stat"><span class="picker-detail-stat__label">${escapeHtml(st.name)}</span><span class="picker-detail-stat__value ${cls}">${escapeHtml(val)}</span></div>`);
       }
       for (const st of secondary) {
         const val = formatSecondaryStat(st);
@@ -2000,6 +2150,12 @@
     els.pickerClose.addEventListener('click', closePicker);
     els.pickerModal.addEventListener('click', (e) => {
       if (e.target && e.target.closest('[data-picker-close]')) { closePicker(); return; }
+      const clickPath = typeof e.composedPath === 'function' ? e.composedPath() : [];
+      const insideStatFilter = clickPath.includes(els.pickerArtifactFilters) || (e.target && e.target.closest && e.target.closest('.picker-multiselect'));
+      if (state.picker.openStatMenu && !insideStatFilter) {
+        state.picker.openStatMenu = null;
+        renderArtifactPropertyFilters();
+      }
       const favBtn = e.target.closest('[data-boost-fav]');
       if (favBtn) {
         toggleBuffFavorite(favBtn.getAttribute('data-boost-fav'));
@@ -2022,6 +2178,19 @@
         if (els.pickerSearch) els.pickerSearch.value = '';
         if (els.pickerBoostStat) els.pickerBoostStat.value = '';
         if (els.pickerBoostPurpose) els.pickerBoostPurpose.value = '';
+        renderPickerFilters();
+        renderPickerList();
+        return;
+      }
+      const artResetBtn = e.target.closest('[data-artifact-reset]');
+      if (artResetBtn) {
+        state.picker.artifactPos = [];
+        state.picker.artifactNeg = [];
+        state.picker.openStatMenu = null;
+        if (els.pickerArtifactFilters) {
+          els.pickerArtifactFilters.querySelectorAll('[data-prop-search]').forEach((inp) => { inp.value = ''; });
+        }
+        renderArtifactPropertyFilters();
         renderPickerFilters();
         renderPickerList();
         return;
@@ -2053,6 +2222,38 @@
       renderPickerFilters();
       renderPickerList();
     });
+    if (els.pickerArtifactFilters) {
+      els.pickerArtifactFilters.addEventListener('click', (e) => {
+        const trigger = e.target.closest('[data-prop-trigger]');
+        if (trigger) {
+          const prop = trigger.getAttribute('data-prop-trigger');
+          state.picker.openStatMenu = state.picker.openStatMenu === prop ? null : prop;
+          renderArtifactPropertyFilters();
+          if (state.picker.openStatMenu === prop) {
+            const searchEl = els.pickerArtifactFilters.querySelector(`[data-prop-search="${prop}"]`);
+            if (searchEl) setTimeout(() => searchEl.focus(), 0);
+          }
+          return;
+        }
+        const option = e.target.closest('[data-prop-option]');
+        if (option) {
+          const prop = option.getAttribute('data-prop-option');
+          const value = option.getAttribute('data-prop-value');
+          const selected = getArtifactPropSelected(prop).slice();
+          const idx = selected.indexOf(value);
+          if (idx >= 0) selected.splice(idx, 1); else selected.push(value);
+          setArtifactPropSelected(prop, selected);
+          renderArtifactPropertyFilters();
+          renderPickerFilters();
+          renderPickerList();
+          const searchEl = els.pickerArtifactFilters.querySelector(`[data-prop-search="${prop}"]`);
+          if (searchEl) searchEl.focus();
+        }
+      });
+      els.pickerArtifactFilters.addEventListener('input', (e) => {
+        if (e.target && e.target.matches('[data-prop-search]')) renderArtifactPropertyFilters();
+      });
+    }
     els.pickerSearch.addEventListener('input', renderPickerList);
     els.pickerSelectBtn.addEventListener('click', () => {
       if ((state.picker.kind === 'artifact' || state.picker.kind === 'boost') && state.picker.selectedId) {
@@ -2063,7 +2264,14 @@
       if (e.key !== 'Escape') return;
       if (els.confirmModal && els.confirmModal.classList.contains('is-open')) { closeConfirm(); return; }
       if (els.presetsModal && els.presetsModal.classList.contains('is-open')) { closePresetsModal(); return; }
-      if (els.pickerModal.classList.contains('is-open')) closePicker();
+      if (els.pickerModal.classList.contains('is-open')) {
+        if (state.picker.openStatMenu) {
+          state.picker.openStatMenu = null;
+          renderArtifactPropertyFilters();
+          return;
+        }
+        closePicker();
+      }
     });
 
     els.artifactSlots.addEventListener('click', (e) => {
