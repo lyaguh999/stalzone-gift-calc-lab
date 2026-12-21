@@ -2237,3 +2237,5 @@ body.modal-open { overflow: hidden; }
 .boost-cat-btn.is-active { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.28); color:#fff; }
 .boost-cat-btn__icon { width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; color:inherit; }
 .boost-cat-btn__label { font-size: 0.76rem; font-weight: 700; }
+
+.picker-filter-sep { width:1px; height:20px; background: rgba(255,255,255,0.12); flex:0 0 1px; align-self:center; margin:0 4px; }

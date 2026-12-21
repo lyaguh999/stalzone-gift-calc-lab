@@ -669,6 +669,17 @@
       html += mk('food', 'Еда');
       html += mk('drink', 'Напитки');
       html += mk('medicine', 'Медицина');
+      html += '<span class="picker-filter-sep"></span>';
+      html += mk('purpose:Усиление', 'Усиление');
+      html += mk('purpose:Кратковременное усиление', 'Кратковременное');
+      html += mk('purpose:Подвижность', 'Подвижность');
+      html += mk('purpose:Лечение', 'Лечение');
+      html += mk('purpose:Защита', 'Защита');
+      html += mk('purpose:Защита от пси-излучения', 'Пси-защита');
+      html += mk('purpose:Вывод пси-излучения', 'Вывод пси');
+      html += mk('purpose:Защита от температуры', 'Темп. защита');
+      html += mk('purpose:Защита от радиации', 'Рад. защита');
+      html += mk('purpose:Вывод', 'Вывод');
     }
     els.pickerFilters.innerHTML = html;
   }
@@ -679,7 +690,12 @@
     const filter = state.picker.filter;
     let items = getPickerItems();
     if (filter && filter !== 'all') {
-      items = items.filter((it) => it.category === filter);
+      if (filter.startsWith('purpose:')) {
+        const p = filter.slice('purpose:'.length);
+        items = items.filter((it) => Array.isArray(it.purposes) ? it.purposes.includes(p) : false);
+      } else {
+        items = items.filter((it) => it.category === filter);
+      }
     }
     if (q) {
       items = items.filter((it) => (it.name || '').toLowerCase().includes(q) || (it.id || '').toLowerCase().includes(q));
@@ -692,8 +708,8 @@
     els.pickerList.innerHTML = limited.map((it) => {
       const name = it.name || it.id;
       const icon = kind === 'boost' ? (it.icon || '') : iconUrl(it.icon);
-      const rColor = kind === 'boost' ? '#bdbdbd' : rankColor(it.color);
-      const rank = kind === 'boost' ? '' : rankLabel(it.color);
+      const rColor = kind === 'boost' ? ((it.color && it.color !== 'DEFAULT') ? (rankColor(it.color) || '#9a9a9a') : ({food:'#7fb07a',drink:'#7aa7c7',medicine:'#c78a8a'}[it.category] || '#9a9a9a')) : rankColor(it.color);
+      const rank = kind === 'boost' ? ({food:'Еда',drink:'Напиток',medicine:'Медицина'}[it.category] || '') : rankLabel(it.color);
       const sub = kind === 'artifact' ? (ART_CATEGORY_LABELS[it.category] || it.category || '')
         : kind === 'boost' ? ({food:'Еда',drink:'Напиток',medicine:'Медицина'}[it.category] || '')
         : (kind === 'container' ? (it.category === 'backpacks' ? 'Рюкзак' : 'Контейнер') : ( {combat:'Боевой',combined:'Комбинированный',scientist:'Научный',clothes:'Одежда'}[it.category] || ''));
