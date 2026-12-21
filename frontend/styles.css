@@ -20,6 +20,45 @@
   box-sizing: border-box;
 }
 
+/* Unified dark scrollbars: WebKit/Blink custom style, Firefox via standard props */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.38);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:active {
+  background: rgba(255, 255, 255, 0.48);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+  }
+}
+
 html,
 body {
   margin: 0;
@@ -898,8 +937,6 @@ select:focus {
   flex-direction: column;
   gap: 6px;
   min-height: 0;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.26) transparent;
 }
 
 .slots-grid::-webkit-scrollbar {
@@ -1479,7 +1516,6 @@ select:focus {
     overflow-x: hidden;
     padding-right: 2px;
     gap: 5px;
-    scrollbar-width: thin;
   }
 
   .slot-item {
@@ -1546,7 +1582,6 @@ select:focus {
     flex-direction: column;
     overflow-y: auto;
     overflow-x: hidden;
-    scrollbar-width: thin;
   }
 
   .calc-card > .market-block {
