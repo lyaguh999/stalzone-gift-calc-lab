@@ -2324,7 +2324,26 @@ body.modal-open { overflow: hidden; }
 .artifact-row__stat { min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .artifact-row__controls { display:flex; align-items:center; gap:6px; flex: 0 0 auto; margin-left:auto; min-width:0; flex-wrap:nowrap; justify-content:flex-end; }
 .artifact-rarity-select--row { width: 124px; min-width: 0; max-width: 124px; flex: 0 0 auto; }
-.artifact-quality-presets { order:3; display:flex; align-items:center; gap:3px; flex-wrap:nowrap; }
+.artifact-quality-controls { order:3; display:flex; align-items:center; gap:6px; flex-wrap:nowrap; min-width:0; }
+.artifact-quality-adjust { display:inline-flex; align-items:center; gap:2px; flex:0 0 auto; }
+.artifact-quality-input {
+  width:46px; height:21px; padding:0 2px; border-radius:5px;
+  border:1px solid rgba(255,255,255,0.16); background:rgba(0,0,0,0.28);
+  color:var(--art-rarity, #f2f2f2); font:inherit; font-size:0.66rem; font-weight:700;
+  text-align:center; line-height:1; font-variant-numeric:tabular-nums; outline:none;
+}
+.artifact-quality-input:focus {
+  border-color:var(--art-rarity, #cfd8e3);
+  box-shadow:0 0 0 1px color-mix(in srgb, var(--art-rarity, #cfd8e3) 35%, transparent);
+}
+.artifact-quality-spin { display:inline-flex; flex-direction:column; justify-content:center; gap:0; flex:0 0 auto; }
+.artifact-quality-spin__btn {
+  display:inline-flex; align-items:center; justify-content:center; width:15px; height:10px;
+  padding:0; border:0; border-radius:3px; background:transparent; color:#a8a8a8; cursor:pointer;
+}
+.artifact-quality-spin__btn:hover { color:#fff; background:rgba(255,255,255,0.1); }
+.artifact-quality-spin__btn svg { width:9px; height:9px; display:block; }
+.artifact-quality-presets { display:flex; align-items:center; gap:3px; flex-wrap:nowrap; }
 .artifact-quality-chip {
   min-width:30px; height:21px; padding:0 4px; border-radius:5px;
   border:1px solid transparent; background:rgba(255,255,255,0.04);
@@ -2367,6 +2386,8 @@ body.modal-open { overflow: hidden; }
 @media (max-width: 640px) {
   .artifact-row__controls { margin-left: 0; flex-wrap: nowrap; }
   .artifact-rarity-select--row { max-width: 100%; flex: 1 1 140px; }
+  .artifact-quality-controls { flex-wrap: wrap; row-gap: 3px; }
+  .artifact-quality-presets { flex-wrap: wrap; }
 }
 
 
@@ -2513,3 +2534,17 @@ body.page-builds .builds-top-pair .build-empty-silhouette { width: 28px; height:
 @media (max-width: 720px) {
   .builds-top-pair { grid-template-columns: 1fr; }
 }
+
+/* Negative-effect warnings in the totals panel (mirrors stalzone.wiki result alerts) */
+.build-damage-alerts {
+  margin: 8px 0 0;
+  padding: 4px 8px;
+  list-style: disc inside;
+  border-radius: 6px;
+  background: rgba(239, 68, 68, 0.30);
+  color: #ef4444;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+.build-damage-alerts[hidden] { display: none !important; }
+.build-damage-alerts li { color: #ef4444; }

@@ -32,25 +32,47 @@
   };
 
   const ART_RARITIES = [
-    { key: 'common',      label: 'Обычный',      min: 85,  max: 100, quality: 100, color: '#c1c1c1' },
-    { key: 'uncommon',    label: 'Необычный',    min: 100, max: 115, quality: 115, color: '#44c143' },
-    { key: 'special',     label: 'Особый',       min: 115, max: 130, quality: 130, color: '#4a90e2' },
-    { key: 'rare',        label: 'Редкий',       min: 130, max: 145, quality: 145, color: '#aa00aa' },
-    { key: 'exceptional', label: 'Исключительный',min: 145, max: 160, quality: 160, color: '#ff5555' },
-    { key: 'legendary',   label: 'Легендарный',  min: 160, max: 175, quality: 175, color: '#c5a114' },
-    { key: 'unique',      label: 'Уникальный',   min: 175, max: 190, quality: 190, color: '#ff77ff' },
+    { key: 'common',      label: 'Обычный',       quality: 100, color: '#c1c1c1' },
+    { key: 'uncommon',    label: 'Необычный',     quality: 115, color: '#44c143' },
+    { key: 'special',     label: 'Особый',        quality: 130, color: '#4a90e2' },
+    { key: 'rare',        label: 'Редкий',        quality: 145, color: '#aa00aa' },
+    { key: 'exceptional', label: 'Исключительный', quality: 160, color: '#ff5555' },
+    { key: 'legendary',   label: 'Легендарный',   quality: 175, color: '#c5a114' },
+    { key: 'unique',      label: 'Уникальный',    quality: 190, color: '#ff77ff' },
   ];
 
+  function parseQualityInput(raw) {
+    if (raw === null || raw === undefined) return NaN;
+    const s = String(raw).trim().replace(',', '.');
+    if (!/^\d*(?:\.\d{0,2})?$/.test(s) || s === '' || s === '.') return NaN;
+    const n = Number(s);
+    return Number.isFinite(n) ? n : NaN;
+  }
+  function normalizeQuality(value, fallback) {
+    const n = typeof value === 'string' ? parseQualityInput(value) : Number(value);
+    if (!Number.isFinite(n)) return fallback === undefined ? 100 : fallback;
+    return Math.round(Math.max(0, Math.min(190, n)) * 100) / 100;
+  }
+  // Same boundaries as stalzone.wiki getArtefactRarity().
+  function artifactRarityKeyByQuality(q) {
+    const v = Number(q);
+    if (!Number.isFinite(v) || v <= 100) return 'common';
+    if (v <= 115) return 'uncommon';
+    if (v <= 130) return 'special';
+    if (v <= 145) return 'rare';
+    if (v <= 160) return 'exceptional';
+    if (v <= 175) return 'legendary';
+    if (v <= 190) return 'unique';
+    return 'common';
+  }
   function rarityByQuality(q) {
-    const v = Number(q) || 100;
-    return ART_RARITIES.find(r => v <= r.max) || ART_RARITIES[ART_RARITIES.length - 1];
+    return rarityByKey(artifactRarityKeyByQuality(q));
   }
   function rarityByKey(key) {
     return ART_RARITIES.find(r => r.key === key) || ART_RARITIES[0];
   }
   function formatQualityValue(q) {
-    const v = Math.round((Number(q) || 100) * 100) / 100;
-    return String(v);
+    return String(normalizeQuality(q, 100));
   }
 
   const BOOST_PURPOSE_SLOTS = [
@@ -114,6 +136,7 @@
     armorQuickLevels: $('armor-quick-levels'),
     totalsArmor: $('totals-armor'),
     totalsContainer: $('totals-container'),
+    totalsWarnings: $('totals-warnings'),
     totalsSummary: $('totals-summary'),
     totalsArtifacts: $('totals-artifacts'),
     summaryContainer: $('summary-container'),
@@ -402,16 +425,6 @@
     const key = toFullStatKey(k);
     return key && key.indexOf(ART_STAT_PREFIX) === 0 ? key.slice(ART_STAT_PREFIX.length) : key;
   }
-  function artifactRarityKeyByQuality(q) {
-    const v = Number(q) || 100;
-    if (v > 100 && v <= 115) return 'uncommon';
-    if (v > 115 && v <= 130) return 'special';
-    if (v > 130 && v <= 145) return 'rare';
-    if (v > 145 && v <= 160) return 'exceptional';
-    if (v > 160 && v <= 175) return 'legendary';
-    if (v > 175 && v <= 190) return 'unique';
-    return 'common';
-  }
   const ARTIFACT_RARITY_INDEX = {
     uncommon: 0, special: 1, rare: 2, exceptional: 3, legendary: 4, unique: 5,
   };
@@ -598,7 +611,7 @@
   function collectArtifactSlotStats(slot, statsLibrary, effectiveness) {
     if (!slot || !slot.item) return [];
     const level = calcClamp(Number(slot.level) || 0, 0, 15);
-    const quality = calcClamp(Number(slot.quality) || 100, 1, 200);
+    const quality = normalizeQuality(slot.quality, 100);
     const art = { level, quality, rarityKey: artifactRarityKeyByQuality(quality) };
     const base = getArtifactBaseStats(slot.item, slot.detail, statsLibrary);
     const extraCount = activeAdditionalStatsCount(level, slot.item);
@@ -613,6 +626,14 @@
       calculated: calculateArtifactStat(st, art, effectiveness),
     }));
   }
+  // Same thresholds and warning texts as stalzone.wiki checkDamageAlerts().
+  const DAMAGE_ALERT_DEFS = [
+    { shortKey: 'biological_accumulation', limit: 10, text: 'вы получаете урон от биологического заражения' },
+    { shortKey: 'psycho_accumulation', limit: 10, text: 'вы получаете урон от пси-излучения' },
+    { shortKey: 'thermal_accumulation', limit: 10, text: 'вы получаете урон от терм. заражения' },
+    { shortKey: 'radiation_accumulation', limit: 10, text: 'вы получаете урон от радиации' },
+    { shortKey: 'frost_accumulation', limit: 20, text: 'вы получаете урон от холода' },
+  ];
   function computeArtifactTotals(slots, containerParams, statsLibrary, buffs) {
     const protection = calcClamp(Number(containerParams && containerParams.protection) || 0, 0, 100);
     const effRaw = containerParams ? Number(containerParams.effectiveness) : 100;
@@ -692,7 +713,10 @@
     const healingPerSecond = (regen + 2.5) / 5 + arteHeal * (1 + healEff / 100);
     const stopBase = 100 + tear;
     const totalStoppingProtection = stopBase <= 0 ? 0 : (1 - 100 / stopBase * (1 - stop / 100)) * 100;
-    return { results, effectiveHealth, healingPerSecond, totalStoppingProtection };
+    const damageAlerts = DAMAGE_ALERT_DEFS
+      .filter((a) => byKey.has(a.shortKey) && byKey.get(a.shortKey) > a.limit)
+      .map((a) => a.text);
+    return { results, effectiveHealth, healingPerSecond, totalStoppingProtection, damageAlerts };
   }
   function formatCalcValue(value, isPercent) {
     const n = Number(value);
@@ -834,12 +858,12 @@
     const name = getRuName(slot.detail) || item.name;
     const icon = iconUrl(item.icon);
     const level = clamp(Number(slot.level) || 0, 0, 15);
-    const quality = clamp(Number(slot.quality) || 100, 1, 200);
+    const quality = normalizeQuality(slot.quality, 100);
     const artRarity = rarityByQuality(quality);
     const rColor = artRarity.color;
     const detail = slot.variantDetail || slot.detail;
     const primary = detail ? extractArtifactPrimary(detail) : [];
-    const rarityChips = ART_RARITIES.map((r) => `<button type="button" class="artifact-quality-chip${r.key === artRarity.key ? ' is-active' : ''}" data-action="art-rarity-set" data-index="${index}" data-rarity="${r.key}" style="--chip-color:${escapeHtml(r.color)}; --chip-bg:${escapeHtml(r.color)}66;" title="${escapeHtml(r.label)}" aria-pressed="${r.key === artRarity.key ? 'true' : 'false'}">${r.quality}</button>`).join('');
+    const rarityChips = ART_RARITIES.map((r) => { const chipActive = quality === r.quality; return `<button type="button" class="artifact-quality-chip${chipActive ? ' is-active' : ''}" data-action="art-rarity-set" data-index="${index}" data-rarity="${r.key}" style="--chip-color:${escapeHtml(r.color)}; --chip-bg:${escapeHtml(r.color)}66;" title="${escapeHtml(r.label)}" aria-pressed="${chipActive ? 'true' : 'false'}">${r.quality}</button>`; }).join('');
     const extraSlots = activeAdditionalStatsCount(level, item);
     const allExtras = getArtifactAdditionalStats(slot, state.artifactStats || {});
     const selectedExtras = getSelectedAdditionalStats(slot, allExtras, extraSlots);
@@ -870,8 +894,17 @@
             </span>
           </div>
           ${extrasHtml}
-          <div class="artifact-quality-presets" role="group" aria-label="Качество и редкость">
-            ${rarityChips}
+          <div class="artifact-quality-controls">
+            <div class="artifact-quality-adjust" title="Качество (0–190)">
+              <input class="artifact-quality-input" type="text" inputmode="decimal" autocomplete="off" draggable="false" data-action="art-quality-input" data-index="${index}" value="${escapeHtml(formatQualityValue(quality))}" aria-label="Качество" />
+              <span class="artifact-quality-spin">
+                <button type="button" class="artifact-quality-spin__btn" data-action="art-quality-step" data-index="${index}" data-delta="1" aria-label="Увеличить качество" title="Увеличить качество"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <button type="button" class="artifact-quality-spin__btn" data-action="art-quality-step" data-index="${index}" data-delta="-1" aria-label="Уменьшить качество" title="Уменьшить качество"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              </span>
+            </div>
+            <div class="artifact-quality-presets" role="group" aria-label="Быстрый выбор качества">
+              ${rarityChips}
+            </div>
           </div>
         </div>
         <div class="artifact-row__controls">
@@ -1004,6 +1037,16 @@
     const agg = calc.results.filter((s) => Math.abs(s.calculated) > 1e-9);
     const hasArtifacts = (state.artifacts || []).some((s) => s && s.item);
     const hasCalcInput = hasArtifacts || activeBuffs.length > 0;
+    if (els.totalsWarnings) {
+      const alerts = hasCalcInput ? (calc.damageAlerts || []) : [];
+      if (alerts.length) {
+        els.totalsWarnings.innerHTML = alerts.map((text) => `<li>${escapeHtml(text)}</li>`).join('');
+        els.totalsWarnings.hidden = false;
+      } else {
+        els.totalsWarnings.innerHTML = '';
+        els.totalsWarnings.hidden = true;
+      }
+    }
     if (!hasCalcInput) {
       if (els.totalsSummary) els.totalsSummary.innerHTML = '<div class="build-empty-note">Артефакты и усиления не выбраны.</div>';
       els.totalsArtifacts.innerHTML = '<div class="build-empty-note">Артефакты и усиления не выбраны.</div>';
@@ -1475,6 +1518,47 @@
     }
     renderArmor();
     saveState();
+  }
+
+  function updateArtifactQualityVisual(index, quality) {
+    const row = els.artifactSlots.querySelector(`.artifact-row[data-drop-slot="${index}"]`);
+    if (!row) return;
+    const artRarity = rarityByQuality(quality);
+    const color = artRarity.color;
+    row.style.setProperty('--art-rarity', color);
+    const nameEl = row.querySelector('.artifact-row__name');
+    if (nameEl) nameEl.style.color = color;
+    const iconBtn = row.querySelector('.artifact-row__iconbtn');
+    if (iconBtn) {
+      iconBtn.style.borderColor = color;
+      iconBtn.style.boxShadow = `0 0 0 1px ${color}55`;
+    }
+    const dot = row.querySelector('.artifact-row__rarity-dot');
+    if (dot) dot.style.background = color;
+    const metaText = row.querySelector('.artifact-row__meta-text');
+    if (metaText) metaText.textContent = `Кач. ${formatQualityValue(quality)}%`;
+    row.querySelectorAll('.artifact-quality-chip').forEach((chip) => {
+      const active = Number(chip.textContent.trim()) === quality;
+      chip.classList.toggle('is-active', active);
+      chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    const input = row.querySelector('.artifact-quality-input');
+    if (input && document.activeElement !== input) input.value = formatQualityValue(quality);
+  }
+
+  function applyArtifactQuality(index, quality, opts) {
+    const slot = state.artifacts[index];
+    if (!slot) return;
+    const current = normalizeQuality(slot.quality, 100);
+    const next = normalizeQuality(quality, current);
+    slot.quality = next;
+    if (opts && opts.rerender === false) {
+      updateArtifactQualityVisual(index, next);
+      renderTotals();
+    } else {
+      renderArtifactSlots();
+      renderTotals();
+    }
   }
 
   async function applyArtifactLevel(index, level) {
@@ -2011,6 +2095,17 @@
         }
         return;
       }
+      const qualityStepBtn = e.target.closest('[data-action="art-quality-step"]');
+      if (qualityStepBtn) {
+        const idx = Number(qualityStepBtn.getAttribute('data-index'));
+        const delta = Number(qualityStepBtn.getAttribute('data-delta')) || 0;
+        const slot = state.artifacts[idx];
+        if (slot) {
+          const current = normalizeQuality(slot.quality, 100);
+          applyArtifactQuality(idx, Math.round((current + delta) * 100) / 100);
+        }
+        return;
+      }
       const extraBtn = e.target.closest('[data-action="art-extra"]');
       if (extraBtn) {
         e.preventDefault();
@@ -2059,6 +2154,17 @@
     }, true);
 
     els.artifactSlots.addEventListener('change', (e) => {
+      const qInput = e.target.closest('[data-action="art-quality-input"]');
+      if (qInput) {
+        const idx = Number(qInput.getAttribute('data-index'));
+        const slot = state.artifacts[idx];
+        if (slot) {
+          const current = normalizeQuality(slot.quality, 100);
+          const parsed = parseQualityInput(qInput.value);
+          applyArtifactQuality(idx, Number.isFinite(parsed) ? parsed : current);
+        }
+        return;
+      }
       const input = e.target.closest('[data-action="art-level-input"]');
       if (input) {
         const idx = Number(input.getAttribute('data-index'));
@@ -2067,9 +2173,45 @@
       }
     });
 
+    els.artifactSlots.addEventListener('input', (e) => {
+      const qInput = e.target.closest('[data-action="art-quality-input"]');
+      if (!qInput) return;
+      const idx = Number(qInput.getAttribute('data-index'));
+      const slot = state.artifacts[idx];
+      if (!slot) return;
+      const raw = String(qInput.value || '').trim().replace(',', '.');
+      if (!/^\d+(?:\.\d{0,2})?$/.test(raw)) return;
+      const parsed = Number(raw);
+      if (!Number.isFinite(parsed) || parsed > 190) return;
+      applyArtifactQuality(idx, parsed, { rerender: false });
+    });
+
+    els.artifactSlots.addEventListener('keydown', (e) => {
+      const qInput = e.target.closest('[data-action="art-quality-input"]');
+      if (!qInput) return;
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown' && e.key !== 'Enter') return;
+      const idx = Number(qInput.getAttribute('data-index'));
+      const slot = state.artifacts[idx];
+      if (!slot) return;
+      const current = normalizeQuality(slot.quality, 100);
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const parsed = parseQualityInput(qInput.value);
+        applyArtifactQuality(idx, Number.isFinite(parsed) ? parsed : current);
+      } else {
+        e.preventDefault();
+        const delta = e.key === 'ArrowUp' ? 1 : -1;
+        applyArtifactQuality(idx, Math.round((current + delta) * 100) / 100);
+      }
+    });
+
     // Drag-copy artifact to another slot
     let dragArtIndex = null;
     els.artifactSlots.addEventListener('dragstart', (e) => {
+      if (e.target.closest('input, .artifact-quality-controls')) {
+        e.preventDefault();
+        return;
+      }
       const card = e.target.closest('[data-drag-slot]');
       if (!card) return;
       dragArtIndex = Number(card.getAttribute('data-drag-slot'));
@@ -2202,7 +2344,7 @@
           detail: s.detail,
           variantDetail: s.variantDetail || null,
           level: clamp(Number(s.level) || 0, 0, 15),
-          quality: rarityByQuality(clamp(Number(s.quality) || 100, 1, 200)).quality,
+          quality: normalizeQuality(s.quality, 100),
           extraKeys: Array.isArray(s.extraKeys) ? s.extraKeys : undefined,
         };
       });
