@@ -784,31 +784,168 @@ select:focus {
   margin-left: 4px;
 }
 
-/* Slots grid (on the left column) */
+/* Recognized slots: compact popup blocks over the screenshot area */
+.drop-area {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.preview-frame {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  max-width: 100%;
+}
+
+.slot-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.slot-marker {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.slot-marker.is-review {
+  border-color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.slot-marker:hover,
+.slot-marker.is-active {
+  border-style: solid;
+  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+
+.slot-marker-tag {
+  position: absolute;
+  top: -8px;
+  left: -5px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0a0b0f;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.slots-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-frost);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-card);
+}
+
+.slots-popup-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.slots-popup-head strong {
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+  margin-right: auto;
+}
+
+.slots-toggle-btn {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.slots-toggle-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
 .review-badge {
-  font-size: 0.82rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  padding: 5px 11px;
+  padding: 3px 8px;
   border-radius: 999px;
   color: #ffffff;
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.35);
+  white-space: nowrap;
 }
 
 .slots-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.26) transparent;
+}
+
+.slots-grid::-webkit-scrollbar {
+  width: 6px;
+}
+
+.slots-grid::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.slots-grid::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+}
+
+.slots-grid::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.36);
+}
+
+.slots-popup.is-collapsed .slots-grid {
+  display: none;
 }
 
 .slot-item {
-  padding: 12px;
-  border-radius: var(--radius-md);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.06), rgba(8, 9, 12, 0.85));
+  padding: 7px 8px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(8, 9, 12, 0.85));
   border: 1px solid rgba(255, 255, 255, 0.14);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 5px;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
 .slot-item.slot-review {
@@ -816,16 +953,21 @@ select:focus {
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(14, 15, 19, 0.92));
 }
 
+.slot-item.is-active {
+  border-color: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
 .slot-top {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
 }
 
 .slot-thumb {
-  width: 54px;
-  height: 54px;
-  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  border-radius: 7px;
   object-fit: cover;
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: #07080a;
@@ -835,35 +977,44 @@ select:focus {
 .slot-meta {
   flex: 1;
   min-width: 0;
-  font-size: 0.82rem;
+  font-size: 0.7rem;
+  line-height: 1.25;
 }
 
 .slot-meta strong {
   display: block;
-  margin-bottom: 2px;
+  font-size: 0.78rem;
+  margin-bottom: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .slot-meta span {
   color: var(--text-muted);
   display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .slot-controls {
   display: grid;
-  grid-template-columns: 1.25fr 0.75fr;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) 56px;
+  gap: 5px;
 }
 
 .slot-controls select,
 .slot-controls input {
-  padding: 6px 8px;
-  font-size: 0.84rem;
+  padding: 3px 6px;
+  font-size: 0.74rem;
+  border-radius: 7px;
 }
 
 .slot-warning {
-  font-size: 0.76rem;
+  font-size: 0.66rem;
   color: #e5e7eb;
-  line-height: 1.35;
+  line-height: 1.25;
 }
 
 .app-footer {
@@ -1160,10 +1311,127 @@ select:focus {
     font-size: 0.72rem;
   }
 
-  .drop-zone {
+  .drop-area {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 0;
+  }
+
+  .drop-area > .drop-zone {
     flex: 1 1 auto;
     min-height: 120px;
     padding: 10px;
+    transition: border-color 0.15s ease, background 0.15s ease, padding-left 0.2s ease;
+  }
+
+  /* When slot popups are visible, reserve the left strip for them and keep the
+     screenshot preview centered in the remaining area on the right. */
+  .drop-area.has-slots .drop-zone {
+    padding-left: calc(min(248px, 48%) + 18px);
+  }
+
+  .drop-area.has-slots.slots-collapsed .drop-zone {
+    padding-left: 10px;
+  }
+
+  .preview-container img {
+    max-height: clamp(150px, calc(100dvh - 470px), 360px);
+  }
+
+  /* Floating slot popups over the left side of the screenshot area.
+     Absolutely positioned so they never push the layout or cause page scrolling. */
+  .slots-popup {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    bottom: 8px;
+    width: min(248px, 48%);
+    z-index: 6;
+    gap: 5px;
+    padding: 6px;
+    border-radius: 12px;
+    background: linear-gradient(160deg, rgba(24, 26, 32, 0.93), rgba(9, 10, 14, 0.96));
+    border-color: rgba(255, 255, 255, 0.22);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(10px);
+  }
+
+  .slots-popup.is-collapsed {
+    bottom: auto;
+    width: auto;
+    max-width: calc(100% - 16px);
+    padding: 4px 8px;
+  }
+
+  .slots-popup-head {
+    padding: 0 1px;
+  }
+
+  .slots-popup-head strong {
+    font-size: 0.74rem;
+  }
+
+  .review-badge {
+    font-size: 0.62rem;
+    padding: 1px 6px;
+    line-height: 1.3;
+  }
+
+  .slots-toggle-btn {
+    width: 20px;
+    height: 20px;
+    font-size: 0.68rem;
+  }
+
+  .slots-grid {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 2px;
+    gap: 5px;
+    scrollbar-width: thin;
+  }
+
+  .slot-item {
+    padding: 5px 6px;
+    gap: 4px;
+    border-radius: 9px;
+  }
+
+  .slot-top {
+    gap: 6px;
+  }
+
+  .slot-thumb {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+  }
+
+  .slot-meta {
+    font-size: 0.62rem;
+  }
+
+  .slot-meta strong {
+    font-size: 0.74rem;
+  }
+
+  .slot-controls {
+    grid-template-columns: minmax(0, 1fr) 48px;
+    gap: 4px;
+  }
+
+  .slot-controls select,
+  .slot-controls input {
+    padding: 2px 4px;
+    font-size: 0.7rem;
+    border-radius: 6px;
+  }
+
+  .slot-warning {
+    font-size: 0.6rem;
+    line-height: 1.22;
   }
 
   .drop-icon {

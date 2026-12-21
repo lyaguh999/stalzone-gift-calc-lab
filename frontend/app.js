@@ -11,14 +11,18 @@
     pickFileBtn: document.getElementById("pick-file-btn"),
     clearScreenshotBtn: document.getElementById("clear-screenshot-btn"),
     dropPlaceholder: document.getElementById("drop-placeholder"),
+    dropArea: document.querySelector(".drop-area"),
     previewContainer: document.getElementById("preview-container"),
     previewImg: document.getElementById("preview-img"),
+    slotMarkers: document.getElementById("slot-markers"),
     analyzeOverlay: document.getElementById("analyze-overlay"),
     analyzeStatusText: document.getElementById("analyze-status-text"),
     analysisBanner: document.getElementById("analysis-banner"),
     resetCountsBtn: document.getElementById("reset-counts-btn"),
     slotsSection: document.getElementById("slots-section"),
+    slotsTitle: document.getElementById("slots-title"),
     slotsGrid: document.getElementById("slots-grid"),
+    slotsToggleBtn: document.getElementById("slots-toggle-btn"),
     reviewBadge: document.getElementById("review-badge"),
     grandTotal: document.getElementById("grand-total"),
     totalGifts: document.getElementById("total-gifts"),
@@ -203,12 +207,94 @@
     els.fileInput.value = "";
     hideBanner();
 
+    clearSlotsUI();
+    resetCountsOnly();
+  }
+
+  function clearSlotsUI() {
     detectedSlots = [];
+    setActiveSlot(null);
     els.slotsGrid.innerHTML = "";
+    els.slotMarkers.innerHTML = "";
+    els.slotMarkers.classList.add("hidden");
     els.slotsSection.classList.add("hidden");
     els.reviewBadge.classList.add("hidden");
+    els.reviewBadge.removeAttribute("title");
+    els.slotsTitle.textContent = "Слоты";
+    els.dropArea.classList.remove("has-slots");
+    setSlotsCollapsed(false);
+  }
 
-    resetCountsOnly();
+  function setSlotsCollapsed(collapsed) {
+    els.slotsSection.classList.toggle("is-collapsed", collapsed);
+    els.dropArea.classList.toggle("slots-collapsed", collapsed);
+    els.slotsToggleBtn.setAttribute("aria-expanded", String(!collapsed));
+    els.slotsToggleBtn.textContent = collapsed ? "▸" : "▾";
+    els.slotsToggleBtn.title = collapsed ? "Развернуть блоки слотов" : "Свернуть блоки слотов";
+  }
+
+  function setActiveSlot(index) {
+    for (const el of els.slotsGrid.querySelectorAll(".slot-item")) {
+      el.classList.toggle("is-active", Number(el.dataset.slotIndex) === index);
+    }
+    for (const el of els.slotMarkers.querySelectorAll(".slot-marker")) {
+      el.classList.toggle("is-active", Number(el.dataset.slotIndex) === index);
+    }
+  }
+
+  function focusSlot(index, { scroll = false } = {}) {
+    setActiveSlot(index);
+    if (scroll && index !== null) {
+      const item = els.slotsGrid.querySelector(`.slot-item[data-slot-index="${index}"]`);
+      if (item) item.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  function renderSlotMarkers() {
+    els.slotMarkers.innerHTML = "";
+    const nw = els.previewImg.naturalWidth;
+    const nh = els.previewImg.naturalHeight;
+    if (!detectedSlots.length || !nw || !nh) {
+      els.slotMarkers.classList.add("hidden");
+      return;
+    }
+
+    detectedSlots.forEach((slot, index) => {
+      if (!Array.isArray(slot.bbox) || slot.bbox.length < 4) return;
+      const [bx, by, bw, bh] = slot.bbox.map(Number);
+      if (![bx, by, bw, bh].every(Number.isFinite) || bw <= 0 || bh <= 0) return;
+      const x1 = Math.max(0, Math.min(nw, bx));
+      const y1 = Math.max(0, Math.min(nh, by));
+      const x2 = Math.max(0, Math.min(nw, bx + bw));
+      const y2 = Math.max(0, Math.min(nh, by + bh));
+      if (x2 <= x1 || y2 <= y1) return;
+
+      const marker = document.createElement("button");
+      marker.type = "button";
+      marker.className = `slot-marker${slot.needs_review ? " is-review" : ""}`;
+      marker.dataset.slotIndex = String(index);
+      marker.style.left = `${(x1 / nw) * 100}%`;
+      marker.style.top = `${(y1 / nh) * 100}%`;
+      marker.style.width = `${((x2 - x1) / nw) * 100}%`;
+      marker.style.height = `${((y2 - y1) / nh) * 100}%`;
+      marker.setAttribute("aria-label", `Слот ${slot.slot_index} на скриншоте`);
+
+      const tag = document.createElement("span");
+      tag.className = "slot-marker-tag";
+      tag.textContent = String(slot.slot_index);
+      marker.appendChild(tag);
+
+      marker.addEventListener("click", (e) => {
+        e.stopPropagation();
+        focusSlot(index, { scroll: true });
+      });
+      marker.addEventListener("mouseenter", () => setActiveSlot(index));
+      marker.addEventListener("mouseleave", () => setActiveSlot(null));
+
+      els.slotMarkers.appendChild(marker);
+    });
+
+    els.slotMarkers.classList.toggle("hidden", !els.slotMarkers.childElementCount);
   }
 
   function syncCountsFromSlots() {
@@ -228,21 +314,32 @@
     els.slotsGrid.innerHTML = "";
     if (!detectedSlots.length) {
       els.slotsSection.classList.add("hidden");
+      els.reviewBadge.classList.add("hidden");
+      els.slotMarkers.innerHTML = "";
+      els.slotMarkers.classList.add("hidden");
+      els.dropArea.classList.remove("has-slots");
       return;
     }
 
+    els.dropArea.classList.add("has-slots");
+    setSlotsCollapsed(false);
     els.slotsSection.classList.remove("hidden");
+    els.slotsTitle.textContent = `Слоты: ${detectedSlots.length}`;
+
     const reviewCount = detectedSlots.filter((s) => s.needs_review).length;
     if (reviewCount > 0) {
-      els.reviewBadge.textContent = `Требуют проверки: ${reviewCount}`;
+      els.reviewBadge.textContent = `Проверить: ${reviewCount}`;
+      els.reviewBadge.title = `Требуют проверки: ${reviewCount}`;
       els.reviewBadge.classList.remove("hidden");
     } else {
       els.reviewBadge.classList.add("hidden");
+      els.reviewBadge.removeAttribute("title");
     }
 
     detectedSlots.forEach((slot, index) => {
       const card = document.createElement("div");
       card.className = `slot-item${slot.needs_review ? " slot-review" : ""}`;
+      card.dataset.slotIndex = String(index);
 
       const top = document.createElement("div");
       top.className = "slot-top";
@@ -260,9 +357,9 @@
       const weightText = `${formatNumber(slot.count * WEIGHT_PER_GIFT_G)} г`;
       meta.innerHTML = `
         <strong>Слот #${slot.slot_index}</strong>
-        <span>Вес: ${weightText}</span>
-        <span>OCR: ${Math.round((slot.ocr_confidence || 0) * 100)}%</span>
+        <span>${weightText} • OCR ${Math.round((slot.ocr_confidence || 0) * 100)}%</span>
       `;
+      const metaLine = meta.querySelector("span");
       top.appendChild(meta);
       card.appendChild(top);
 
@@ -294,13 +391,25 @@
         detectedSlots[index].category = select.value;
         detectedSlots[index].needs_review = false;
         card.classList.remove("slot-review");
+        card.querySelector(".slot-warning")?.remove();
+        const marker = els.slotMarkers.querySelector(`.slot-marker[data-slot-index="${index}"]`);
+        marker?.classList.remove("is-review");
+        const remainingReview = detectedSlots.filter((s) => s.needs_review).length;
+        if (remainingReview > 0) {
+          els.reviewBadge.textContent = `Проверить: ${remainingReview}`;
+          els.reviewBadge.title = `Требуют проверки: ${remainingReview}`;
+          els.reviewBadge.classList.remove("hidden");
+        } else {
+          els.reviewBadge.classList.add("hidden");
+          els.reviewBadge.removeAttribute("title");
+        }
         syncCountsFromSlots();
       });
 
       countInput.addEventListener("input", () => {
         const val = Math.max(0, parseInt(countInput.value, 10) || 0);
         detectedSlots[index].count = val;
-        meta.querySelector("span").textContent = `Вес: ${formatNumber(val * WEIGHT_PER_GIFT_G)} г`;
+        metaLine.textContent = `${formatNumber(val * WEIGHT_PER_GIFT_G)} г • OCR ${Math.round((slot.ocr_confidence || 0) * 100)}%`;
         syncCountsFromSlots();
       });
 
@@ -315,8 +424,14 @@
         card.appendChild(warn);
       }
 
+      card.addEventListener("mouseenter", () => setActiveSlot(index));
+      card.addEventListener("mouseleave", () => setActiveSlot(null));
+      card.addEventListener("focusin", () => setActiveSlot(index));
+
       els.slotsGrid.appendChild(card);
     });
+
+    renderSlotMarkers();
   }
 
   async function checkBackendHealth() {
@@ -385,6 +500,7 @@
       URL.revokeObjectURL(currentPreviewUrl);
     }
     currentPreviewUrl = URL.createObjectURL(file);
+    clearSlotsUI();
     els.previewImg.src = currentPreviewUrl;
     els.dropPlaceholder.classList.add("hidden");
     els.previewContainer.classList.remove("hidden");
@@ -513,6 +629,12 @@
 
   els.clearScreenshotBtn.addEventListener("click", clearScreenshotAndResults);
   els.resetCountsBtn.addEventListener("click", resetCountsOnly);
+  els.slotsToggleBtn.addEventListener("click", () => {
+    setSlotsCollapsed(!els.slotsSection.classList.contains("is-collapsed"));
+  });
+  els.previewImg.addEventListener("load", () => {
+    if (detectedSlots.length) renderSlotMarkers();
+  });
 
   for (const cat of CATEGORIES) {
     els.prices[cat].addEventListener("input", () => {

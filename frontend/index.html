@@ -93,41 +93,47 @@
             Совет: скриншотьте только область с подарками (отдельно от артефактов, брони и других вещей), чтобы в подсчёт не попадали лишние предметы.
           </div>
 
-          <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Зона вставки или загрузки скриншота">
-            <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden />
+          <div class="drop-area">
+            <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Зона вставки или загрузки скриншота">
+              <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden />
 
-            <div id="drop-placeholder" class="drop-placeholder">
-              <div class="drop-icon">🎁</div>
-              <p class="drop-title">Нажмите <kbd>Ctrl</kbd>+<kbd>V</kbd>, чтобы вставить скриншот</p>
-              <p class="drop-sub">или перетащите изображение сюда</p>
-              <button id="pick-file-btn" type="button" class="btn btn-primary">Выбрать файл</button>
-            </div>
+              <div id="drop-placeholder" class="drop-placeholder">
+                <div class="drop-icon">🎁</div>
+                <p class="drop-title">Нажмите <kbd>Ctrl</kbd>+<kbd>V</kbd>, чтобы вставить скриншот</p>
+                <p class="drop-sub">или перетащите изображение сюда</p>
+                <button id="pick-file-btn" type="button" class="btn btn-primary">Выбрать файл</button>
+              </div>
 
-            <div id="preview-container" class="preview-container hidden">
-              <img id="preview-img" alt="Предпросмотр скриншота инвентаря" />
-              <div id="analyze-overlay" class="analyze-overlay hidden">
-                <div class="spinner"></div>
-                <span id="analyze-status-text">Распознавание слотов и чисел…</span>
+              <div id="preview-container" class="preview-container hidden">
+                <div class="preview-frame">
+                  <img id="preview-img" alt="Предпросмотр скриншота инвентаря" />
+                  <div id="slot-markers" class="slot-markers hidden"></div>
+                </div>
+                <div id="analyze-overlay" class="analyze-overlay hidden">
+                  <div class="spinner"></div>
+                  <span id="analyze-status-text">Распознавание слотов и чисел…</span>
+                </div>
               </div>
             </div>
+
+            <!-- Всплывающие блоки распознанных слотов (поверх области скриншота) -->
+            <section id="slots-section" class="slots-popup hidden" aria-label="Распознанные слоты">
+              <div class="slots-popup-head">
+                <strong id="slots-title">Слоты</strong>
+                <span id="review-badge" class="review-badge hidden"></span>
+                <button
+                  id="slots-toggle-btn"
+                  type="button"
+                  class="slots-toggle-btn"
+                  aria-expanded="true"
+                  title="Свернуть блоки слотов"
+                >▾</button>
+              </div>
+              <div id="slots-grid" class="slots-grid"></div>
+            </section>
           </div>
 
           <div id="analysis-banner" class="analysis-banner hidden" role="status"></div>
-        </section>
-
-        <!-- Распознанные слоты (слева) -->
-        <section id="slots-section" class="card snow-capped slots-section hidden">
-          <div class="snow-cap" aria-hidden="true"></div>
-          <div class="card-header">
-            <div>
-              <h2>Распознанные слоты</h2>
-              <p class="section-sub">
-                Скорректируйте категорию или количество в любом слоте — итог пересчитается автоматически.
-              </p>
-            </div>
-            <span id="review-badge" class="review-badge hidden"></span>
-          </div>
-          <div id="slots-grid" class="slots-grid"></div>
         </section>
       </div>
 
