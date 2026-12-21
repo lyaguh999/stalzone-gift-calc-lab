@@ -48,6 +48,10 @@
   function rarityByKey(key) {
     return ART_RARITIES.find(r => r.key === key) || ART_RARITIES[0];
   }
+  function formatQualityValue(q) {
+    const v = Math.round((Number(q) || 100) * 100) / 100;
+    return String(v);
+  }
 
   const state = {
     catalog: { containers: [], armor: [], artifacts: [], boosts: [] },
@@ -769,12 +773,19 @@
             <span class="artifact-row__meta-text" style="color:${escapeHtml(artRarity.color)}">${escapeHtml(artRarity.label)}</span>
             <span class="artifact-row__meta-sep">·</span>
             <span class="artifact-row__meta-text">Ур. +${level}</span>
+            <span class="artifact-row__meta-sep">·</span>
+            <span class="artifact-row__meta-text">Кач. ${escapeHtml(formatQualityValue(quality))}%</span>
           </div>
         </div>
         <div class="artifact-row__controls">
-          <select class="artifact-rarity-select artifact-rarity-select--row" data-action="art-rarity" data-index="${index}" style="border-color:${escapeHtml(artRarity.color)}88; color:${escapeHtml(artRarity.color)}" aria-label="Редкость">
+          <select class="artifact-rarity-select artifact-rarity-select--row" data-action="art-rarity" data-index="${index}" style="border-color:${escapeHtml(artRarity.color)}88; color:${escapeHtml(artRarity.color)}" aria-label="Редкость" title="Выбор редкости ставит максимальное качество этого тира">
             ${rarityOptions}
           </select>
+          <label class="artifact-quality-field" title="Качество артефакта (1–200%). Редкость определяется качеством.">
+            <span class="artifact-quality-field__label">Кач.</span>
+            <input class="artifact-quality-input" type="number" data-action="art-quality" data-index="${index}" min="1" max="200" step="0.01" value="${escapeHtml(formatQualityValue(quality))}" aria-label="Качество артефакта" />
+            <span class="artifact-quality-field__suffix">%</span>
+          </label>
           <div class="artifact-level-wrap">
             <div class="sharpen-controls sharpen-controls--compact">
               <button class="sharpen-btn" type="button" data-action="art-level" data-index="${index}" data-delta="-1" aria-label="Уменьшить заточку">−</button>
@@ -1424,6 +1435,18 @@
       if (input) {
         const idx = Number(input.getAttribute('data-index'));
         if (state.artifacts[idx]) applyArtifactLevel(idx, input.value);
+        return;
+      }
+      const qualityInput = e.target.closest('[data-action="art-quality"]');
+      if (qualityInput) {
+        const idx = Number(qualityInput.getAttribute('data-index'));
+        const slot = state.artifacts[idx];
+        if (slot) {
+          const parsed = Number(String(qualityInput.value).replace(',', '.'));
+          slot.quality = Math.round(clamp(Number.isFinite(parsed) && parsed > 0 ? parsed : 100, 1, 200) * 100) / 100;
+          renderArtifactSlots();
+          renderTotals();
+        }
         return;
       }
       const sel = e.target.closest('[data-action="art-rarity"]');

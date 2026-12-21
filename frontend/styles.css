@@ -2206,6 +2206,20 @@ body.modal-open { overflow: hidden; }
 .artifact-row__stat { min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .artifact-row__controls { display:flex; align-items:center; gap:10px; flex: 0 1 auto; margin-left:auto; min-width:0; flex-wrap:wrap; justify-content:flex-end; }
 .artifact-rarity-select--row { width: 124px; min-width: 0; max-width: 124px; flex: 0 0 auto; }
+.artifact-quality-field {
+  display:inline-flex; align-items:center; gap:3px; height:28px; padding:0 6px;
+  border-radius:8px; border:1px solid rgba(255,255,255,0.14); background:rgba(0,0,0,0.28);
+  font-size:0.66rem; color:#9a9a9a; flex:0 0 auto; box-sizing:border-box;
+}
+.artifact-quality-field__label { color:#8f8f8f; }
+.artifact-quality-input {
+  width:48px; height:24px; padding:0; border:0; background:transparent; outline:none;
+  color:#f2f2f2; font-size:0.68rem; font-weight:700; text-align:right; font-family:inherit;
+  font-variant-numeric:tabular-nums; -moz-appearance:textfield;
+}
+.artifact-quality-input::-webkit-outer-spin-button,
+.artifact-quality-input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+.artifact-quality-field__suffix { color:#8f8f8f; }
 .artifact-row__remove {
   width: 28px; height: 28px; flex: 0 0 28px; border-radius: 8px;
   border:1px solid rgba(255,255,255,0.08); background: transparent; color:#9a9a9a; cursor:pointer;
